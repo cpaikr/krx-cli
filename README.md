@@ -123,17 +123,20 @@ explain how these surfaces are maintained and validated.
 
 The consumer skill allows automatic selection for matching KRX data and CLI
 requests, including authentication and service-approval status. Explicit
-`$krx-cli` invocation remains available. Service-access applications still
-require an explicit user request; status questions do not authorize submission.
+invocation uses `$krx-cli` in Codex or `/krx-cli` in Claude Code.
+Submit a service-access application only when the user explicitly requests it.
+A status question authorizes a lookup only.
 
 Install the complete skill directory, including `agents/openai.yaml`, references,
 and workflows:
 
 ```bash
 npx skills add cpaikr/krx-cli
-# Or, from a repository checkout:
-mkdir -p ~/.agents/skills
-cp -R skills/krx-cli ~/.agents/skills/
+# For a manual install from a checkout, choose the client's directory.
+dest="$HOME/.agents/skills"  # Codex
+# dest="$HOME/.claude/skills"  # Claude Code
+mkdir -p "$dest"
+cp -R skills/krx-cli "$dest/"
 ```
 
 If you previously installed a standalone `krx-cli.md`, rename that file to
