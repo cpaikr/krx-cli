@@ -850,10 +850,10 @@ fn parse_operation(value: &str) -> Result<OperationId, Failure> {
         .ok_or_else(|| Failure::invalid(format!("unknown operation: {value}")))
 }
 fn parse_instant(value: &str) -> Result<SystemTime, Failure> {
-    let timestamp: jiff::Timestamp = value
-        .parse()
-        .map_err(|_| Failure::invalid("--older-than must be an RFC 3339 instant"))?;
-    Ok(SystemTime::from(timestamp))
+    value
+        .parse::<jiff::Timestamp>()
+        .and_then(SystemTime::try_from)
+        .map_err(|_| Failure::invalid("--older-than must be an RFC 3339 instant"))
 }
 
 fn apply_pipeline(rows: &mut Vec<Row>, cli: &Cli) -> Result<(), Failure> {
