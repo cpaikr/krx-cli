@@ -1,8 +1,10 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
+use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use crate::credential::credential_fingerprint;
@@ -22,6 +24,7 @@ const LOCK_STALE_AFTER: Duration = Duration::from_millis(30_000);
 #[derive(Clone, Debug)]
 pub(crate) struct QuotaStore {
     state: StateRoot,
+    local_lock: Arc<Mutex<()>>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -63,6 +66,7 @@ impl QuotaStore {
     pub(crate) fn new(root: PathBuf) -> Result<Self, KrxError> {
         Ok(Self {
             state: StateRoot::new(root)?,
+            local_lock: Arc::default(),
         })
     }
 
@@ -94,12 +98,12 @@ impl QuotaStore {
         cancellation: &Cancellation,
         call_deadline: Option<Instant>,
     ) -> Result<QuotaReservation, KrxError> {
-        let state = self.state.clone();
+        let store = self.clone();
         let fingerprint = credential_fingerprint(api_key);
         let date = date.clone();
         let cancellation = cancellation.clone();
         tokio::task::spawn_blocking(move || {
-            reserve_blocking(&state, &fingerprint, &date, &cancellation, call_deadline)
+            reserve_blocking(&store, &fingerprint, &date, &cancellation, call_deadline)
         })
         .await
         .map_err(|_| KrxError::new(KrxErrorCode::InternalFailure, "local quota worker failed"))?
@@ -107,37 +111,42 @@ impl QuotaStore {
 }
 
 fn reserve_blocking(
-    state: &StateRoot,
+    store: &QuotaStore,
     fingerprint: &str,
     date: &TradingDate,
     cancellation: &Cancellation,
     call_deadline: Option<Instant>,
 ) -> Result<QuotaReservation, KrxError> {
+    let state = &store.state;
     let lock_deadline = Instant::now() + LOCK_TIMEOUT;
     let deadline = call_deadline.map_or(lock_deadline, |deadline| deadline.min(lock_deadline));
     let owner = format!("{}-{}", std::process::id(), Uuid::new_v4());
-    let lock = loop {
+    let (_local_lock, lock) = loop {
         if cancellation.is_cancelled() {
             return Err(KrxError::new(
                 KrxErrorCode::RequestCancelled,
                 "request was cancelled while waiting for the local quota lock",
             ));
         }
-        if let Some(lock) = state.try_acquire_plain_lock(
-            QUOTA_LOCK_PATH,
-            owner.clone(),
-            KrxErrorCode::QuotaStateIoFailed,
-        )? {
-            break lock;
-        }
-        let stole = state.steal_plain_lock_if_stale(
-            QUOTA_LOCK_PATH,
-            LOCK_STALE_AFTER,
-            SystemTime::now(),
-            KrxErrorCode::QuotaStateIoFailed,
-        )?;
-        if stole {
-            continue;
+        // Let only one clone poll the filesystem at a time. Independent
+        // stores and processes still synchronize through the directory lock.
+        if let Ok(guard) = store.local_lock.try_lock() {
+            if let Some(lock) = state.try_acquire_plain_lock(
+                QUOTA_LOCK_PATH,
+                owner.clone(),
+                KrxErrorCode::QuotaStateIoFailed,
+            )? {
+                break (guard, lock);
+            }
+            let stole = state.steal_plain_lock_if_stale(
+                QUOTA_LOCK_PATH,
+                LOCK_STALE_AFTER,
+                SystemTime::now(),
+                KrxErrorCode::QuotaStateIoFailed,
+            )?;
+            if stole {
+                continue;
+            }
         }
         if Instant::now() >= deadline {
             if call_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
@@ -392,6 +401,24 @@ mod tests {
             .await
             .expect_err("cancelled");
         assert_eq!(error.code(), KrxErrorCode::RequestCancelled);
+        assert!(!fixture.quota_path().exists());
+    }
+
+    #[tokio::test]
+    async fn waiting_for_a_clone_respects_the_call_deadline() {
+        let fixture = TestStore::new();
+        let _held = fixture.store.local_lock.lock().await;
+        let store = fixture.store.clone();
+        let error = store
+            .reserve_until(
+                &ApiKey::parse("deadline-key").unwrap(),
+                &TradingDate::parse("20260102").unwrap(),
+                &Cancellation::new(),
+                Instant::now() + Duration::from_millis(250),
+            )
+            .await
+            .expect_err("local lock remained held");
+        assert_eq!(error.code(), KrxErrorCode::DeadlineExceeded);
         assert!(!fixture.quota_path().exists());
     }
 
