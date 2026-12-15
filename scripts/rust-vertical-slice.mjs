@@ -129,8 +129,8 @@ const actionRefs = {
   "actions/setup-node": "949feb2413d6458794dcd2491c4babbbce0c15c1",
   "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
   "actions/download-artifact": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
-  "pnpm/action-setup": "ea17c68df8912ef543352723c149a84f56e3d413",
-  "EmbarkStudios/cargo-deny-action": "3c6349835b2b7b196a839186cb8b78e02f7b5f25",
+  "pnpm/action-setup": "73e46992e05b19abd31f2f3c20e0e7370d762115",
+  "EmbarkStudios/cargo-deny-action": "bb119f768ea239e765aeaef5769558d4f21213aa",
 };
 for (const job of Object.values(workflow.jobs ?? {})) {
   for (const step of job.steps ?? []) {
