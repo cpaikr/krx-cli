@@ -205,7 +205,6 @@ fn same_cache_owner_identity(owner: &CacheOwnerObservation, identity: &FileIdent
 struct PlainLockObservation {
     directory: Dir,
     identity: FileIdentity,
-    modified: SystemTime,
     owner: Option<String>,
     owner_identity: Option<FileIdentity>,
 }
@@ -983,15 +982,12 @@ impl StateRoot {
         else {
             return Ok(false);
         };
-        let Some(observed) = inspect_plain_lock(&parent, &leaf[0], error_code)? else {
+        let Some(observed) =
+            inspect_stale_plain_lock(&parent, &leaf[0], stale_after, now, error_code)?
+        else {
             return Ok(false);
         };
-        if now
-            .duration_since(observed.modified)
-            .unwrap_or(Duration::ZERO)
-            <= stale_after
-            || plain_lock_owner_is_alive(observed.owner.as_deref())
-        {
+        if plain_lock_owner_is_alive(observed.owner.as_deref()) {
             return Ok(false);
         }
 
@@ -2266,9 +2262,11 @@ fn validate_existing_lock_directory(
     }
 }
 
-fn inspect_plain_lock(
+fn inspect_stale_plain_lock(
     parent: &Dir,
     leaf: &OsStr,
+    stale_after: Duration,
+    now: SystemTime,
     error_code: KrxErrorCode,
 ) -> Result<Option<PlainLockObservation>, KrxError> {
     let Some(directory) = open_child_directory(
@@ -2288,6 +2286,11 @@ fn inspect_plain_lock(
         .modified()
         .map_err(|_| state_error(error_code, "local lock timestamp is invalid"))?
         .into_std();
+    // Opening a fresh owner during release can keep it delete-pending and
+    // prevent the holder from removing the otherwise empty lock directory.
+    if now.duration_since(modified).unwrap_or(Duration::ZERO) <= stale_after {
+        return Ok(None);
+    }
     let identity = handle_identity(directory.as_raw_handle(), error_code)?;
     let owner_observation = read_protocol_file(
         &directory,
@@ -2298,7 +2301,6 @@ fn inspect_plain_lock(
     Ok(Some(PlainLockObservation {
         directory,
         identity,
-        modified,
         owner: owner_observation
             .as_ref()
             .map(|observation| observation.owner.clone()),
@@ -2872,6 +2874,22 @@ mod tests {
         let directory = create_child_directory(&root, leaf, ReadSensitivity::NonSecret, code)
             .unwrap()
             .unwrap();
+        let owner = create_state_object(&directory, OsStr::new("owner"), false, code)
+            .unwrap()
+            .unwrap();
+        delete_open_handle(owner.as_raw_handle()).unwrap();
+        let state = StateRoot::new(parent_path.join(".krx-cli")).unwrap();
+        assert!(
+            !state
+                .steal_plain_lock_if_stale(
+                    "quota.lock",
+                    Duration::from_secs(30),
+                    SystemTime::now(),
+                    code,
+                )
+                .unwrap()
+        );
+        drop(owner);
         delete_open_handle(directory.as_raw_handle()).unwrap();
         assert!(
             open_child_directory(&root, leaf, true, ReadSensitivity::NonSecret, code)
