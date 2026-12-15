@@ -1027,13 +1027,15 @@ fn system_time_string(time: SystemTime) -> String {
 }
 
 fn system_time_from_timestamp(value: &str) -> BoundaryResult<SystemTime> {
-    let timestamp = value.parse::<jiff::Timestamp>().map_err(|_| {
-        invalid(
-            KrxErrorCode::InvalidArgument,
-            "cache prune timestamp must be an RFC 3339 instant",
-        )
-    })?;
-    Ok(SystemTime::from(timestamp))
+    value
+        .parse::<jiff::Timestamp>()
+        .and_then(SystemTime::try_from)
+        .map_err(|_| {
+            invalid(
+                KrxErrorCode::InvalidArgument,
+                "cache prune timestamp must be an RFC 3339 instant",
+            )
+        })
 }
 
 fn completeness_state(state: CompletenessState) -> &'static str {

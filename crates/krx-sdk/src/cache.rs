@@ -1267,7 +1267,7 @@ fn parse_timestamp(value: &str) -> Option<SystemTime> {
         return None;
     }
     let timestamp: Timestamp = value.parse().ok()?;
-    Some(timestamp.into())
+    SystemTime::try_from(timestamp).ok()
 }
 
 fn has_rfc3339_shape(value: &str) -> bool {
@@ -1444,7 +1444,7 @@ mod tests {
     }
 
     fn at(value: &str) -> SystemTime {
-        value.parse::<Timestamp>().unwrap().into()
+        value.parse::<Timestamp>().unwrap().try_into().unwrap()
     }
 
     fn key(store: &CacheStore) -> CacheKey {
