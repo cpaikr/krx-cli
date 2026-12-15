@@ -128,6 +128,15 @@ fn reserve_blocking(
                 "request was cancelled while waiting for the local quota lock",
             ));
         }
+        if Instant::now() >= deadline {
+            if call_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                return Err(quota_deadline_error(cancellation));
+            }
+            return Err(KrxError::new(
+                KrxErrorCode::QuotaLockTimeout,
+                "timed out waiting for the local quota lock",
+            ));
+        }
         // Let only one clone poll the filesystem at a time. Independent
         // stores and processes still synchronize through the directory lock.
         if let Ok(guard) = store.local_lock.try_lock() {
@@ -148,16 +157,7 @@ fn reserve_blocking(
                 continue;
             }
         }
-        if Instant::now() >= deadline {
-            if call_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
-                return Err(quota_deadline_error(cancellation));
-            }
-            return Err(KrxError::new(
-                KrxErrorCode::QuotaLockTimeout,
-                "timed out waiting for the local quota lock",
-            ));
-        }
-        std::thread::sleep(LOCK_POLL);
+        std::thread::sleep(LOCK_POLL.min(deadline.saturating_duration_since(Instant::now())));
     };
 
     let mut data = read_quota(state, fingerprint)?;
@@ -425,6 +425,11 @@ mod tests {
     #[tokio::test]
     async fn expired_call_deadline_does_not_touch_quota_state() {
         let fixture = TestStore::new();
+        fixture
+            .store
+            .state
+            .atomic_write(QUOTA_PATH, b"{not-json", KrxErrorCode::QuotaStateIoFailed)
+            .expect("corrupt state");
         let key = ApiKey::parse("deadline-key").expect("key");
         let date = TradingDate::parse("20260102").expect("date");
         let error = fixture
@@ -433,7 +438,7 @@ mod tests {
             .await
             .expect_err("expired deadline");
         assert_eq!(error.code(), KrxErrorCode::DeadlineExceeded);
-        assert!(!fixture.quota_path().exists());
+        assert_eq!(fs::read(fixture.quota_path()).unwrap(), b"{not-json");
     }
 
     #[test]
