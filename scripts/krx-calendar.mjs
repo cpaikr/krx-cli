@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const OFFICIAL_ORIGIN = "https://open.krx.co.kr";
 const OTP_URL = `${OFFICIAL_ORIGIN}/contents/COM/GenerateOTP.jspx`;
@@ -54,40 +54,48 @@ function currentKstYear() {
   return kstDate().slice(0, 4);
 }
 
-async function post(url, body) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Referer: PAGE_URL,
-    },
-    body: new URLSearchParams(body),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    throw new Error(`Official KRX calendar returned HTTP ${response.status}`);
+export async function fetchOfficialYear(year, request = fetch) {
+  // Keep the public calendar form and its one-time code in the same session.
+  const cookies = new Map();
+  async function load(url, stage, body) {
+    const headers = {};
+    if (url !== PAGE_URL) headers.Referer = PAGE_URL;
+    if (cookies.size) headers.Cookie = [...cookies.values()].join("; ");
+    const response = await request(url, {
+      method: body ? "POST" : "GET",
+      headers,
+      body: body && new URLSearchParams(body),
+      redirect: "error",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Official KRX calendar ${stage} returned HTTP ${response.status}`,
+      );
+    }
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair] = cookie.split(";", 1);
+      const [name] = pair.split("=", 1);
+      cookies.set(name, pair);
+    }
+    return response;
   }
-  return response;
-}
 
-async function fetchOfficialYear(year) {
+  const page = await load(PAGE_URL, "page");
+  await page.body?.cancel();
   const otpUrl = new URL(OTP_URL);
   otpUrl.searchParams.set("name", "form");
   otpUrl.searchParams.set("bld", BLD);
-  const otpResponse = await fetch(otpUrl, {
-    headers: { Referer: PAGE_URL },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!otpResponse.ok) {
-    throw new Error(
-      `Official KRX calendar returned HTTP ${otpResponse.status}`,
-    );
-  }
+  const otpResponse = await load(otpUrl, "OTP");
   const otp = (await otpResponse.text()).trim();
   if (!otp) throw new Error("Official KRX calendar returned an empty OTP");
 
   const payload = await (
-    await post(DATA_URL, { code: otp, search_bas_yy: year, gridTp: "KRX" })
+    await load(DATA_URL, "data", {
+      code: otp,
+      search_bas_yy: year,
+      gridTp: "KRX",
+    })
   ).json();
   if (!Array.isArray(payload.block1) || payload.block1.length === 0) {
     throw new Error(`Official KRX calendar returned no closures for ${year}`);
@@ -125,61 +133,67 @@ function normalizeYears(arguments_) {
   return [...new Set(selected)].sort();
 }
 
-const [mode, ...yearArguments] = process.argv.slice(2);
-if (mode !== "--check" && mode !== "--write") {
-  throw new Error("Usage: krx-calendar.mjs <--check|--write> [YYYY ...]");
-}
-
-const calendar = JSON.parse(await readFile(calendarPath, "utf8"));
-const years = normalizeYears(yearArguments);
-let changed = false;
-
-for (const year of years) {
-  const official = await fetchOfficialYear(year);
-  const maintained = calendar.years[year];
-  if (JSON.stringify(official) === JSON.stringify(maintained)) {
-    process.stdout.write(`KRX calendar ${year}: current\n`);
-    continue;
+if (
+  process.argv[1] &&
+  pathToFileURL(process.argv[1]).href === import.meta.url
+) {
+  const [mode, ...yearArguments] = process.argv.slice(2);
+  if (mode !== "--check" && mode !== "--write") {
+    throw new Error("Usage: krx-calendar.mjs <--check|--write> [YYYY ...]");
   }
 
-  if (mode === "--check") {
-    const officialDates = new Set(Object.keys(official));
-    const maintainedDates = new Set(Object.keys(maintained ?? {}));
-    const added = [...officialDates].filter(
-      (date) => !maintainedDates.has(date),
-    );
-    const missing = [...maintainedDates].filter(
-      (date) => !officialDates.has(date),
-    );
-    const renamed = [...officialDates].filter(
-      (date) =>
-        maintained?.[date] !== undefined && maintained[date] !== official[date],
-    );
-    throw new Error(
-      `KRX calendar ${year} drifted (added: ${added.join(", ") || "none"}; missing: ${missing.join(", ") || "none"}; renamed: ${renamed.join(", ") || "none"}). Run pnpm calendar:update -- ${year} and review the official source.`,
-    );
+  const calendar = JSON.parse(await readFile(calendarPath, "utf8"));
+  const years = normalizeYears(yearArguments);
+  let changed = false;
+
+  for (const year of years) {
+    const official = await fetchOfficialYear(year);
+    const maintained = calendar.years[year];
+    if (JSON.stringify(official) === JSON.stringify(maintained)) {
+      process.stdout.write(`KRX calendar ${year}: current\n`);
+      continue;
+    }
+
+    if (mode === "--check") {
+      const officialDates = new Set(Object.keys(official));
+      const maintainedDates = new Set(Object.keys(maintained ?? {}));
+      const added = [...officialDates].filter(
+        (date) => !maintainedDates.has(date),
+      );
+      const missing = [...maintainedDates].filter(
+        (date) => !officialDates.has(date),
+      );
+      const renamed = [...officialDates].filter(
+        (date) =>
+          maintained?.[date] !== undefined &&
+          maintained[date] !== official[date],
+      );
+      throw new Error(
+        `KRX calendar ${year} drifted (added: ${added.join(", ") || "none"}; missing: ${missing.join(", ") || "none"}; renamed: ${renamed.join(", ") || "none"}). Run pnpm calendar:update -- ${year} and review the official source.`,
+      );
+    }
+
+    calendar.years[year] = official;
+    changed = true;
+    process.stdout.write(`KRX calendar ${year}: updated\n`);
   }
 
-  calendar.years[year] = official;
-  changed = true;
-  process.stdout.write(`KRX calendar ${year}: updated\n`);
-}
-
-if (mode === "--write" && changed) {
-  calendar.retrievedAt = kstDate();
-  calendar.years = Object.fromEntries(
-    Object.entries(calendar.years).sort(([a], [b]) => a.localeCompare(b)),
-  );
-  const temporaryPath = `${calendarPath}.${process.pid}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(temporaryPath, `${JSON.stringify(calendar, null, 2)}\n`, {
-      encoding: "utf8",
-      mode: 0o600,
-    });
-    await rename(temporaryPath, calendarPath);
-  } finally {
-    await unlink(temporaryPath).catch((error) => {
-      if (error?.code !== "ENOENT") throw error;
-    });
+  if (mode === "--write" && changed) {
+    calendar.retrievedAt = kstDate();
+    calendar.years = Object.fromEntries(
+      Object.entries(calendar.years).sort(([a], [b]) => a.localeCompare(b)),
+    );
+    const temporaryPath = `${calendarPath}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporaryPath, `${JSON.stringify(calendar, null, 2)}\n`, {
+        encoding: "utf8",
+        mode: 0o600,
+      });
+      await rename(temporaryPath, calendarPath);
+    } finally {
+      await unlink(temporaryPath).catch((error) => {
+        if (error?.code !== "ENOENT") throw error;
+      });
+    }
   }
 }

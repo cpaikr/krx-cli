@@ -639,7 +639,8 @@ fn canonical_timestamp(value: SystemTime) -> Result<SystemTime, KrxError> {
             )
         })
         .map_err(|_| invalid_config("approval timestamp is out of range"))?;
-    Ok(timestamp.into())
+    SystemTime::try_from(timestamp)
+        .map_err(|_| invalid_config("approval timestamp is out of range"))
 }
 
 fn format_timestamp(value: SystemTime) -> Result<String, KrxError> {
@@ -652,7 +653,8 @@ fn parse_canonical_timestamp(value: &str) -> Result<SystemTime, KrxError> {
     let timestamp: Timestamp = value
         .parse()
         .map_err(|_| invalid_config("approval timestamp is invalid"))?;
-    let parsed: SystemTime = timestamp.into();
+    let parsed = SystemTime::try_from(timestamp)
+        .map_err(|_| invalid_config("approval timestamp is out of range"))?;
     if format_timestamp(parsed)? != value {
         return Err(invalid_config("approval timestamp is not canonical UTC"));
     }
@@ -767,7 +769,8 @@ mod tests {
         let checked_at: SystemTime = "2026-01-02T00:00:00.000Z"
             .parse::<Timestamp>()
             .unwrap()
-            .into();
+            .try_into()
+            .unwrap();
         let valid_until = checked_at
             .checked_add(Duration::from_secs(APPROVAL_TTL_SECONDS))
             .unwrap();
@@ -808,7 +811,11 @@ mod tests {
         let stale_time: Timestamp = "2026-01-02T00:15:00.000Z".parse().unwrap();
         assert!(
             store
-                .status(&fixture_key, ApprovalCategory::Stock, fresh_time.into(),)
+                .status(
+                    &fixture_key,
+                    ApprovalCategory::Stock,
+                    fresh_time.try_into().unwrap(),
+                )
                 .await
                 .unwrap()
                 .unwrap()
@@ -816,7 +823,11 @@ mod tests {
         );
         assert!(
             !store
-                .status(&fixture_key, ApprovalCategory::Stock, stale_time.into(),)
+                .status(
+                    &fixture_key,
+                    ApprovalCategory::Stock,
+                    stale_time.try_into().unwrap(),
+                )
                 .await
                 .unwrap()
                 .unwrap()
@@ -827,7 +838,7 @@ mod tests {
                 .status(
                     &ApiKey::parse("other-key").unwrap(),
                     ApprovalCategory::Stock,
-                    fresh_time.into(),
+                    fresh_time.try_into().unwrap(),
                 )
                 .await
                 .unwrap()
@@ -851,7 +862,7 @@ mod tests {
                 &api_key,
                 ApprovalCategory::Etp,
                 ApprovalOutcome::Inconclusive(Some(error)),
-                checked_at.into(),
+                checked_at.try_into().unwrap(),
             )
             .await
             .unwrap();
@@ -882,7 +893,8 @@ mod tests {
         let checked_at: SystemTime = "2026-01-03T12:00:00.000Z"
             .parse::<Timestamp>()
             .unwrap()
-            .into();
+            .try_into()
+            .unwrap();
         let (index, etp) = tokio::join!(
             first.record(
                 &first_key,

@@ -18,7 +18,7 @@ icu_locale = "=2.3.1"
 krx-sdk = { path = "../krx-sdk" }
 jiff.workspace = true
 reqwest.workspace = true
-rpassword = "=7.5.4"
+rpassword = "=7.5.5"
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

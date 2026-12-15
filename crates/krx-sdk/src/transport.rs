@@ -568,7 +568,7 @@ fn parse_retry_after(value: &str, now: SystemTime) -> Option<Duration> {
         return Some(Duration::try_from_secs_f64(seconds).unwrap_or(Duration::MAX));
     }
     let timestamp = rfc2822::parse(value).ok()?.timestamp();
-    let target: SystemTime = timestamp.into();
+    let target = SystemTime::try_from(timestamp).ok()?;
     Some(target.duration_since(now).unwrap_or(Duration::ZERO))
 }
 
@@ -586,7 +586,7 @@ pub(crate) fn kst_date(now: SystemTime) -> Result<TradingDate, KrxError> {
             "system time is outside the supported KST calendar",
         )
     })?;
-    let kst = timestamp.to_zoned(TimeZone::fixed(tz::offset(9)));
+    let kst = timestamp.to_zoned_datetime(TimeZone::fixed(tz::offset(9)));
     TradingDate::parse(&kst.strftime("%Y%m%d").to_string()).map_err(|_| {
         KrxError::new(
             KrxErrorCode::InternalFailure,
