@@ -391,10 +391,10 @@ invariant(
 );
 
 const requiredVersions = {
-  clap: "4.6.7",
-  napi: "3.15.0",
-  "napi-build": "2.6.0",
-  "napi-derive": "3.6.13",
+  clap: "4.6.10",
+  napi: "3.16.2",
+  "napi-build": "2.7.0",
+  "napi-derive": "3.7.2",
 };
 const locked = new Map(
   [
