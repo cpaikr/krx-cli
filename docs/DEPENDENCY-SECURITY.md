@@ -15,8 +15,9 @@ production dependency graph.
 It rejects advisories, unapproved licenses, banned dependency forms, unknown
 registries, and Git dependencies. Duplicate transitive versions remain visible
 warnings because platform credential and TLS stacks currently require them.
-Monthly Cargo Dependabot updates and GitHub vulnerability alerts provide the
-repository-side update and notification path.
+Dependabot handles alerts and security fixes. The [shared dependency policy](https://github.com/cpaikr/.github/blob/main/docs/dependency-policy.md)
+covers monthly Renovate updates for Cargo, pnpm and GitHub Actions.
+Plan TypeScript major upgrades manually alongside the lint toolchain.
 
 `scripts/native-package/assemble.mjs`, `pack.mjs`, and `certify.mjs` reject
 path traversal, symbolic links, missing or mismatched native files, incorrect
