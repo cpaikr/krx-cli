@@ -1,37 +1,21 @@
 version: 2
 
+# Keep security updates enabled. Renovate owns routine versions.
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
-    groups:
-      rust-dependencies:
-        patterns:
-          - "*"
+    open-pull-requests-limit: 0
 
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
-    groups:
-      production-dependencies:
-        dependency-type: production
-      development-dependencies:
-        dependency-type: development
-    ignore:
-      - dependency-name: typescript
-        update-types:
-          - version-update:semver-major
+    open-pull-requests-limit: 0
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 2
-    groups:
-      github-actions:
-        patterns:
-          - "*"
+    open-pull-requests-limit: 0
