@@ -103,7 +103,9 @@
       "after:init": "node scripts/release-version.mjs upstream",
       "after:bump": [
         "node scripts/release-version.mjs sync",
-        "node scripts/release-version.mjs check"
+        "node scripts/release-version.mjs check",
+        "node scripts/release-calendar.mjs record",
+        "git add src/calendar/release-check.json"
       ]
     },
     "git": {

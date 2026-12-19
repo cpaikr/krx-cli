@@ -157,6 +157,8 @@ describe("private Git release policy", () => {
     expect(release.hooks["after:bump"]).toEqual([
       "node scripts/release-version.mjs sync",
       "node scripts/release-version.mjs check",
+      "node scripts/release-calendar.mjs record",
+      "git add src/calendar/release-check.json",
     ]);
     expect(release.github.release).toBe(false);
     expect(release.npm.publish).toBe(false);
@@ -257,11 +259,20 @@ describe("private Git release policy", () => {
         .map((step: { run?: string }) => step.run)
         .join("\n"),
     ).toContain("cargo test --locked --workspace --all-features");
-    // Local release preparation only reconciles versions, so this workflow is
-    // the sole full gate before publication.
+    const source = release.jobs.verify.steps.find(
+      (step: { env?: { RELEASE_TAG?: string } }) => step.env?.RELEASE_TAG,
+    );
+    expect(source.env.RELEASE_TAG).toBe(
+      "${{ github.ref_type == 'tag' && github.ref_name || '' }}",
+    );
+    expect(source.run.trim().split("\n")).toEqual([
+      'node scripts/release-version.mjs check "$RELEASE_TAG"',
+      'node scripts/release-calendar.mjs check "$RELEASE_TAG"',
+    ]);
+    expect(source).not.toHaveProperty("if");
+    expect(source).not.toHaveProperty("continue-on-error");
     const gate = release.jobs.verify.steps.filter(
-      (step: { run?: string }) =>
-        step.run === "pnpm check && pnpm calendar:check && pnpm audit:prod",
+      (step: { run?: string }) => step.run === "pnpm check && pnpm audit:prod",
     );
     expect(gate).toHaveLength(1);
     expect(gate[0]).not.toHaveProperty("if");
