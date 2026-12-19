@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
-import { fetchOfficialYear } from "./krx-calendar.mjs";
+import { CalendarPageForbidden, fetchOfficialYear } from "./krx-calendar.mjs";
 
 function yearAt(date) {
   return new Intl.DateTimeFormat("en", {
@@ -43,19 +43,36 @@ export async function recordCalendar(
 export function verifyCalendar(calendar, version, record, committedAt) {
   const { checkedAt, ...actual } = record;
   const checked = new Date(checkedAt);
-  // Anchor freshness to the release commit so later retries stay reproducible.
   const age = committedAt - checked;
   assert.ok(
     age >= 0 && age <= 86400000,
-    "Calendar check must precede the release commit by at most one day",
+    "Calendar check must precede verification by at most one day",
   );
   const year = yearAt(committedAt);
   assert.equal(yearAt(checked), year);
   assert.deepEqual(
     actual,
     evidence(calendar, version, year),
-    "Release calendar evidence mismatch",
+    "Calendar evidence mismatch",
   );
+}
+
+export async function checkScheduled(
+  calendar,
+  version,
+  now,
+  loadRecord,
+  fetchYear = fetchOfficialYear,
+) {
+  try {
+    await recordCalendar(calendar, version, now, fetchYear);
+    return "live";
+  } catch (error) {
+    if (!(error instanceof CalendarPageForbidden)) throw error;
+    const record = await loadRecord();
+    verifyCalendar(calendar, version, record, now);
+    return record.checkedAt;
+  }
 }
 
 if (
@@ -68,7 +85,21 @@ if (
   const calendar = await read("../src/calendar/krx-closures.json");
   const { version } = await read("../package.json");
   const path = "../release-calendar-check.json";
-  if (mode === "record") {
+  if (mode === "scheduled") {
+    const result = await checkScheduled(calendar, version, new Date(), () =>
+      process.env.KRX_CALENDAR_CHECK
+        ? JSON.parse(process.env.KRX_CALENDAR_CHECK)
+        : read(path),
+    );
+    if (result !== "live")
+      process.stdout.write(
+        `::warning::KRX calendar page returned HTTP 403. Using matching maintainer check from ${result}\n`,
+      );
+  } else if (mode === "evidence") {
+    const record = await recordCalendar(calendar, version, new Date());
+    process.stdout.write(JSON.stringify(record) + "\n");
+    process.exit(0);
+  } else if (mode === "record") {
     const record = await recordCalendar(calendar, version, new Date());
     await writeFile(
       new URL(path, import.meta.url),
@@ -87,7 +118,9 @@ if (
       "Missing KRX calendar for " + year,
     );
   } else {
-    throw new Error("Expected record or check <release-tag-or-empty>");
+    throw new Error(
+      "Expected scheduled, evidence, record or check <release-tag-or-empty>",
+    );
   }
   process.stdout.write(`Release calendar ${version}: ${mode} passed\n`);
 }

@@ -54,6 +54,8 @@ function currentKstYear() {
   return kstDate().slice(0, 4);
 }
 
+export class CalendarPageForbidden extends Error {}
+
 export async function fetchOfficialYear(year, request = fetch) {
   // Keep the public calendar form and its one-time code in the same session.
   const cookies = new Map();
@@ -69,9 +71,10 @@ export async function fetchOfficialYear(year, request = fetch) {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      throw new Error(
-        `Official KRX calendar ${stage} returned HTTP ${response.status}`,
-      );
+      const message = `Official KRX calendar ${stage} returned HTTP ${response.status}`;
+      if (stage === "page" && response.status === 403)
+        throw new CalendarPageForbidden(message);
+      throw new Error(message);
     }
     for (const cookie of response.headers.getSetCookie()) {
       const [pair] = cookie.split(";", 1);

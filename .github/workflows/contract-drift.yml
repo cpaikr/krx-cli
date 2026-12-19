@@ -45,7 +45,9 @@ jobs:
 
       - name: Check current KRX trading calendar
         if: github.event_name == 'schedule' || !inputs.dry_run
-        run: pnpm calendar:check
+        env:
+          KRX_CALENDAR_CHECK: ${{ vars.KRX_CALENDAR_CHECK }}
+        run: node scripts/release-calendar.mjs scheduled
 
       - name: Report planned calls
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run

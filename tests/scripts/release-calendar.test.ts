@@ -1,5 +1,7 @@
 import { expect, it, vi } from "vitest";
+import { fetchOfficialYear } from "../../scripts/krx-calendar.mjs";
 import {
+  checkScheduled,
   recordCalendar,
   verifyCalendar,
 } from "../../scripts/release-calendar.mjs";
@@ -54,4 +56,41 @@ it("never records a failed lookup or mismatched snapshot", async () => {
   await expect(
     recordCalendar(calendar, version, check, async () => ({})),
   ).rejects.toThrow(/differs/);
+});
+
+it("accepts a matching recent check only when the public page returns 403", async () => {
+  const record = await recordCalendar(
+    calendar,
+    version,
+    check,
+    async () => year,
+  );
+  const load = vi.fn().mockResolvedValue(record);
+  const fail = (status: number) => () =>
+    fetchOfficialYear("2026", async () => new Response(null, { status }));
+  await expect(
+    checkScheduled(calendar, version, check, load, async () => year),
+  ).resolves.toBe("live");
+  await expect(
+    checkScheduled(calendar, version, check, load, async () => ({})),
+  ).rejects.toThrow(/differs/);
+  await expect(
+    checkScheduled(calendar, version, check, load, fail(500)),
+  ).rejects.toThrow(/500/);
+  expect(load).not.toHaveBeenCalled();
+  await expect(
+    checkScheduled(calendar, version, check, load, fail(403)),
+  ).resolves.toBe(record.checkedAt);
+  await expect(
+    checkScheduled(
+      calendar,
+      version,
+      new Date(+check + 86400000),
+      load,
+      fail(403),
+    ),
+  ).rejects.toThrow(/precede/);
+  await expect(
+    checkScheduled({ years: {} }, version, check, load, fail(403)),
+  ).rejects.toThrow(/mismatch/);
 });
