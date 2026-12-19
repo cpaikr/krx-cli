@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2](https://github.com/cpaikr/krx-cli/compare/v1.9.1...v1.9.2) (2026-12-19)
+
+### Bug Fixes
+
+* **release:** 검증 기록을 루트에서 추적하고 태그 생성 전 구조 검사 ([cd75859](https://github.com/cpaikr/krx-cli/commit/cd758598a2a954878852bd3f97cdf6ed84ab4395))
+* **release:** 공식 휴장일을 배포 준비 시 대조하고 태그에서 검증 기록 확인 ([fb56257](https://github.com/cpaikr/krx-cli/commit/fb56257d8e3a8dc5c1e897e32b7f4d8321323308))
+
 ## [1.9.1](https://github.com/cpaikr/krx-cli/compare/v1.9.0...v1.9.1) (2026-12-19)
 
 ### Bug Fixes
