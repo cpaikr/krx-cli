@@ -30,8 +30,9 @@ project, checks the installed CLI's stock schema against the frozen response
 fields, and checks the public Node client's operation count. Rust verification,
 Node 22/24 consumer certification, and installed-product compatibility run only on
 Linux. Linux reports bind source revision and archive SHA-256 before publication;
-all four archives remain required. Manual release-workflow dispatch uses this scope without
-publishing; version-tag pushes publish only after the required jobs pass.
+all four archives remain required. Manual dispatch defaults to this scope without
+publishing. Select `windows_only` to run only the Windows package check without
+contacting KRX. Version-tag pushes publish only after the full gate passes.
 [Releasing](RELEASING.md) owns publication and recovery procedures.
 
 `tests/scripts/release.test.ts` exercises the actual release-it version-bump

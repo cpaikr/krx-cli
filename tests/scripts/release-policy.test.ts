@@ -192,7 +192,34 @@ describe("private Git release policy", () => {
     );
     expect(release.jobs.build.needs).toBe("verify");
     expect(release.jobs.consume.needs).toEqual(["build", "verify-native"]);
-    const { build, ...verificationJobs } = release.jobs;
+    const {
+      build,
+      "windows-candidate": candidate,
+      ...verificationJobs
+    } = release.jobs;
+    expect(release.on.workflow_dispatch.inputs.windows_only).toMatchObject({
+      type: "boolean",
+      default: false,
+    });
+    expect(release.jobs.verify.if).toBe(
+      "github.event_name != 'workflow_dispatch' || !inputs.windows_only",
+    );
+    expect(candidate.if).toBe(
+      "github.event_name == 'workflow_dispatch' && inputs.windows_only",
+    );
+    expect(candidate.needs).toBeUndefined();
+    expect(candidate.permissions).toBeUndefined();
+    expect(candidate["continue-on-error"]).toBeUndefined();
+    expect(candidate["runs-on"]).toBe("${{ matrix.runner }}");
+    expect(candidate.strategy.matrix).toEqual({
+      include: [
+        build.strategy.matrix.include.find(
+          (target: { id: string }) => target.id === "win32-x64-msvc",
+        ),
+      ],
+    });
+    expect(candidate.steps).toEqual(build.steps);
+    expect(release.jobs["verify-native"].needs).toBe("verify");
     assertBlacksmithWorkflow(YAML.stringify({ jobs: verificationJobs }));
     expect(Object.keys(release.on).sort()).toEqual([
       "push",
@@ -250,7 +277,7 @@ describe("private Git release policy", () => {
     expect(release.jobs.publish.permissions).toEqual({ contents: "write" });
     for (const name of ["verify", "build", "consume", "certification"]) {
       expect(release.jobs[name].permissions).toBeUndefined();
-      expect(release.jobs[name].if).toBeUndefined();
+      if (name !== "verify") expect(release.jobs[name].if).toBeUndefined();
     }
     expect(workflow).not.toContain("pnpm build");
     expect(workflow).not.toContain("git+file:");

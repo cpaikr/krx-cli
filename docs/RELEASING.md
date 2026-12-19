@@ -60,9 +60,22 @@ missing assets, downloads and compares their bytes with the assembled bundle,
 then publishes. Published assets are never overwritten by this pipeline.
 Workflow artifacts are temporary intermediates, not the supported download channel.
 
-A manual run of **Native release** on a branch builds all targets, certifies Linux consumers, and produces
+By default, a manual run of **Native release** on a branch builds all targets,
+certifies Linux consumers, and produces
 the bundle without publishing or creating a tag. Use it to validate workflow
 changes before preparing a real release.
+
+To check only the Windows x64 candidate, select **windows_only** on manual
+dispatch or run the following command with `BRANCH` set to a remote branch name.
+
+```bash
+gh workflow run release.yml --ref "$BRANCH" -f windows_only=true
+```
+
+This mode reuses the Windows build, packaging, smoke test, and artifact upload.
+It needs GitHub and build dependencies but makes no KRX requests. It skips the
+full verification chain, creates no release bundle, and cannot publish. Tag
+pushes always run the full verification chain.
 
 ## Install and upgrade
 
