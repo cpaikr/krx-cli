@@ -71,6 +71,12 @@ const nativeSchemaOracle = schemaOracle.map((schema) => {
   }
   return projected;
 });
+const calendarSnapshot = JSON.parse(
+  await readFile(
+    resolve(repositoryRoot, "src/calendar/krx-closures.json"),
+    "utf8",
+  ),
+);
 const adjustedRangeOracle = JSON.parse(
   await readFile(
     resolve(repositoryRoot, "tests/compat/oracles/adjusted-stock-range.json"),
@@ -609,6 +615,8 @@ function candidateAdjustmentOracle(oracle) {
   ];
   return {
     ...oracle,
+    // The installed candidate must identify the snapshot bundled with this build.
+    calendar: { ...oracle.calendar, retrievedAt: calendarSnapshot.retrievedAt },
     data: oracle.data.map((row) => ({
       ...candidateRow(endpointFixtures.kospiStocks.endpoint, row),
       ...Object.fromEntries(derivedFields.map((name) => [name, row[name]])),
