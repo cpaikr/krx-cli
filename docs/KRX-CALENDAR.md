@@ -15,8 +15,34 @@ pnpm calendar:update
 ```
 
 Review every added, removed, or renamed closure before committing an update.
-The scheduled contract workflow checks calendar freshness before credentialed
-calls.
+
+## Weekly contract check
+
+The Thursday 06:20 KST workflow compares the official calendar before spending
+API quota. Only HTTP 403 on the initial public page permits a recent maintainer
+check. The runner logs a warning and verifies the version, KST year, snapshot
+hash and time against the current clock. Future checks and checks older than
+24 hours fail. OTP errors, data errors and calendar differences still stop
+the workflow. Manual dry runs make no network requests to KRX.
+
+If the calendar step fails on main, GitHub opens one tracking issue or updates
+the existing one. The next successful calendar step on main closes it. Check
+the separate API results in the linked run. A dry run never changes the issue.
+
+From a clean checkout of current main with dependencies installed, review the
+call plan and confirm the public calendar before dispatching one live retry.
+Only the GitHub workflow needs the API key. The retry spends up to 31 calls.
+
+```sh
+pnpm contract:dry-run &&
+  record=$(node scripts/release-calendar.mjs evidence) &&
+  gh workflow run contract-drift.yml --ref main -f dry_run=false -f calendar_check="$record"
+```
+
+The input is public and applies to one dispatch. Without it, the same 24-hour
+limit applies to the committed release record. If the comparison fails, inspect
+`pnpm calendar:check` and review differences before updating the snapshot.
+Never edit the timestamp manually.
 
 ## Release verification
 

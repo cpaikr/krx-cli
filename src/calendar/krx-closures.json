@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source": "https://open.krx.co.kr/contents/MKD/01/0110/01100305/MKD01100305.jsp",
-  "retrievedAt": "2026-08-22",
+  "retrievedAt": "2026-12-20",
   "years": {
     "2016": {
       "20160101": "New Year's Day",
@@ -198,6 +198,24 @@
       "20261009": "Hangeul Proclamation Day",
       "20261225": "Christmas Day",
       "20261231": "End of Year Holiday"
+    },
+    "2027": {
+      "20270101": "New Year's Day",
+      "20270208": "Seollal (New Year's Day by the lunar)",
+      "20270209": "Substitution Holiday",
+      "20270301": "Independence Movement Day",
+      "20270503": "Substitution Holiday",
+      "20270505": "Children's Day",
+      "20270513": "Buddha's Birthday",
+      "20270719": "Substitution Holiday",
+      "20270816": "Substitution Holiday",
+      "20270914": "Chuseok (Korean Thanksgiving)",
+      "20270915": "Chuseok (Korean Thanksgiving)",
+      "20270916": "Chuseok (Korean Thanksgiving)",
+      "20271004": "Substitution Holiday",
+      "20271011": "Substitution Holiday",
+      "20271227": "Substitution Holiday",
+      "20271231": "End of Year Holiday"
     }
   }
 }

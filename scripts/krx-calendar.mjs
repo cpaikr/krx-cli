@@ -19,6 +19,7 @@ const CANONICAL_HOLIDAY_NAMES = new Map([
   ["광복절", "Liberation Day"],
   ["국회의원 총선거", "General Election Day"],
   ["근로자의날", "Labor Day"],
+  ["노동절(대체휴일)", "Substitution Holiday"],
   ["대통령 선거일", "Presidential Election Day"],
   ["삼일절(대체휴일)", "Substitution Holiday"],
   ["삼일절", "Independence Movement Day"],
@@ -26,6 +27,7 @@ const CANONICAL_HOLIDAY_NAMES = new Map([
   ["석가탄신일", "Buddha's Birthday"],
   ["설날(대체휴일)", "Substitution Holiday"],
   ["설날", "Seollal (New Year's Day by the lunar)"],
+  ["성탄절(대체휴일)", "Substitution Holiday"],
   ["성탄절", "Christmas Day"],
   ["신정", "New Year's Day"],
   ["어린이날(대체휴일)", "Substitution Holiday"],
@@ -33,6 +35,7 @@ const CANONICAL_HOLIDAY_NAMES = new Map([
   ["연말휴장일", "End of Year Holiday"],
   ["임시 공휴일", "Temporary Holiday"],
   ["임시공휴일", "Temporary Holiday"],
+  ["제헌절(대체휴일)", "Substitution Holiday"],
   ["제헌절", "KRX market holiday"],
   ["지방선거", "Provincial Election Day"],
   ["추석(대체휴일)", "Substitution Holiday"],
@@ -54,6 +57,8 @@ function currentKstYear() {
   return kstDate().slice(0, 4);
 }
 
+export class CalendarPageForbidden extends Error {}
+
 export async function fetchOfficialYear(year, request = fetch) {
   // Keep the public calendar form and its one-time code in the same session.
   const cookies = new Map();
@@ -69,9 +74,10 @@ export async function fetchOfficialYear(year, request = fetch) {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      throw new Error(
-        `Official KRX calendar ${stage} returned HTTP ${response.status}`,
-      );
+      const message = `Official KRX calendar ${stage} returned HTTP ${response.status}`;
+      if (stage === "page" && response.status === 403)
+        throw new CalendarPageForbidden(message);
+      throw new Error(message);
     }
     for (const cookie of response.headers.getSetCookie()) {
       const [pair] = cookie.split(";", 1);

@@ -24,6 +24,17 @@ describe("contract drift inputs", () => {
     );
   });
 
+  it("skips the 2027 substitute holidays and year-end closure", () => {
+    for (const [today, previous] of [
+      ["2027-05-04", "20270430"],
+      ["2027-07-20", "20270716"],
+      ["2027-12-28", "20271224"],
+      ["2028-01-01", "20271230"],
+    ]) {
+      expect(recentTradingDate(new Date(today), calendar)).toBe(previous);
+    }
+  });
+
   it("rejects impossible, closed, and uncovered dates", () => {
     expect(() => validateTradingDate("20260230", calendar)).toThrow(
       /not a real calendar date/u,
@@ -31,7 +42,7 @@ describe("contract drift inputs", () => {
     expect(() => validateTradingDate("20260603", calendar)).toThrow(
       /not a verified KRX session/u,
     );
-    expect(() => validateTradingDate("20270104", calendar)).toThrow(
+    expect(() => validateTradingDate("20280103", calendar)).toThrow(
       /outside the verified KRX calendar/u,
     );
     expect(() =>

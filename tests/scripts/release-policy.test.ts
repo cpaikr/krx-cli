@@ -312,3 +312,42 @@ describe("private Git release policy", () => {
     );
   });
 });
+
+describe("scheduled calendar recovery", () => {
+  const workflow = YAML.parse(
+    readRepositoryFile(".github/workflows/contract-drift.yml"),
+  );
+  const { check, "calendar-issue": issue } = workflow.jobs;
+
+  it("checks the calendar before credentialed calls and skips dry runs", () => {
+    const index = check.steps.findIndex(
+      (step: { id?: string }) => step.id === "calendar",
+    );
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(check.steps[index]).toMatchObject({
+      if: "github.event_name == 'schedule' || !inputs.dry_run",
+      env: { KRX_CALENDAR_CHECK: "${{ inputs.calendar_check }}" },
+      run: "node scripts/release-calendar.mjs scheduled",
+    });
+    expect(check.steps[index]).not.toHaveProperty("continue-on-error");
+    expect(
+      check.steps.findIndex(
+        (step: { env?: { KRX_API_KEY?: string } }) => step.env?.KRX_API_KEY,
+      ),
+    ).toBeGreaterThan(index);
+    expect(check.outputs.calendar).toBe("${{ steps.calendar.outcome }}");
+  });
+
+  it("limits issue writes to a separate job for completed calendar checks on main", () => {
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(check.permissions).toBeUndefined();
+    expect(issue.needs).toBe("check");
+    expect(issue.permissions).toEqual({ issues: "write" });
+    expect(issue.if).toBe(
+      "always() && github.ref == 'refs/heads/main' && (needs.check.outputs.calendar == 'failure' || needs.check.outputs.calendar == 'success')",
+    );
+    expect(issue.steps).toHaveLength(1);
+    expect(issue.steps[0].uses).toBeUndefined();
+    expect(JSON.stringify(issue)).not.toContain("secrets.");
+  });
+});

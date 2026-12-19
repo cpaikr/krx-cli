@@ -364,11 +364,11 @@ mod tests {
     #[test]
     fn applies_conservative_future_closures_without_guessing_weekdays() {
         let selection =
-            select_range(&DateRange::new(date("20270101"), date("20270104")).expect("range"))
+            select_range(&DateRange::new(date("20290101"), date("20290102")).expect("range"))
                 .expect("calendar selection");
-        assert_eq!(selection.trading_days, [date("20270104")]);
-        assert_eq!(selection.skipped_days.len(), 3);
-        assert_eq!(selection.calendar.unverified_dates, [date("20270104")]);
+        assert_eq!(selection.trading_days, [date("20290102")]);
+        assert_eq!(selection.skipped_days, [date("20290101")]);
+        assert_eq!(selection.calendar.unverified_dates, [date("20290102")]);
     }
 
     #[test]
@@ -377,9 +377,17 @@ mod tests {
             resolve_recent(&date("20260219")).expect("recent").date,
             date("20260213")
         );
-        let fallback = resolve_recent(&date("20270105")).expect("recent fallback");
-        assert_eq!(fallback.date, date("20261230"));
+        assert_eq!(
+            resolve_recent(&date("20270105")).expect("recent").date,
+            date("20270104")
+        );
+        assert_eq!(
+            resolve_recent(&date("20270504")).expect("recent").date,
+            date("20270430")
+        );
+        let fallback = resolve_recent(&date("20280104")).expect("recent fallback");
+        assert_eq!(fallback.date, date("20271230"));
         assert_eq!(fallback.calendar.coverage, CalendarCoverage::Fallback);
-        assert_eq!(fallback.calendar.unverified_dates, [date("20270104")]);
+        assert_eq!(fallback.calendar.unverified_dates, [date("20280103")]);
     }
 }
