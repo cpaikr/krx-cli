@@ -181,8 +181,8 @@ invariant(
 
 const ci = YAML.parse(await readFile(ciPath, "utf8"));
 invariant(
-  ci.on?.push === undefined,
-  "CI must not duplicate the heavy matrix on branch pushes",
+  JSON.stringify(ci.on?.push) === JSON.stringify({ branches: ["main"] }),
+  "CI push trigger must target main only",
 );
 invariant(ci.on?.pull_request !== undefined, "CI must run for pull requests");
 invariant(

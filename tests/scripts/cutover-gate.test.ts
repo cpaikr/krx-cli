@@ -60,12 +60,15 @@ describe("atomic cutover gate", () => {
     );
   });
 
-  it("rejects a branch-push CI trigger", () => {
-    const ciPath = mutateText(".github/workflows/ci.yml", (value) =>
-      value.replace("on:\n", "on:\n  push:\n    branches: [main]\n"),
-    );
-    const result = run("--ci", ciPath);
-    expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/must not duplicate the heavy matrix/u);
-  });
+  it.each(["[main, dev]", '["**"]', "[dev]"])(
+    "rejects CI push branches %s",
+    (branches) => {
+      const ciPath = mutateText(".github/workflows/ci.yml", (value) =>
+        value.replace("push:\n    branches: [main]", `push:\n    branches: ${branches}`),
+      );
+      const result = run("--ci", ciPath);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(/CI push trigger must target main only/u);
+    },
+  );
 });

@@ -287,12 +287,12 @@ describe("private Git release policy", () => {
     expect(nativePackage.files).toContain("LICENSE");
   });
 
-  it("runs general CI only for pull requests or manual dispatch", () => {
+  it("runs general CI for main pushes, pull requests and manual dispatch", () => {
     const source = readRepositoryFile(".github/workflows/ci.yml");
     const workflow = YAML.parse(source) as {
       on?: Record<string, unknown>;
     };
-    expect(workflow.on?.push).toBeUndefined();
+    expect(workflow.on?.push).toEqual({ branches: ["main"] });
     expect(workflow.on?.pull_request).toBeDefined();
     expect(workflow.on).toHaveProperty("workflow_dispatch");
     expect(source).toContain(
