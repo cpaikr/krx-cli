@@ -1,6 +1,6 @@
 {
   "name": "krx-cli",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "description": "Maintainer workspace for the native KRX CLI, shared Rust SDK, and public Node.js SDK",
   "private": true,
   "type": "module",

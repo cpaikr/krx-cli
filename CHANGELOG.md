@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.3](https://github.com/cpaikr/krx-cli/compare/v1.9.2...v1.9.3) (2026-12-19)
+
+### Bug Fixes
+
+* **calendar:** 2027년 공식 휴장일 16일 반영 ([eb4916f](https://github.com/cpaikr/krx-cli/commit/eb4916faa428eaba23e7d149bef92f11ceee16b6))
+* **ci:** 휴장일 페이지 403에 한해 24시간 이내 공식 대조 기록 검증 ([06a1024](https://github.com/cpaikr/krx-cli/commit/06a1024611ee934aff66fdb87f22589b959fcbee))
+
 ## [1.9.2](https://github.com/cpaikr/krx-cli/compare/v1.9.1...v1.9.2) (2026-12-19)
 
 ### Bug Fixes
