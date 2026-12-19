@@ -158,7 +158,8 @@ describe("private Git release policy", () => {
       "node scripts/release-version.mjs sync",
       "node scripts/release-version.mjs check",
       "node scripts/release-calendar.mjs record",
-      "git add src/calendar/release-check.json",
+      "git add release-calendar-check.json",
+      "pnpm cutover:check",
     ]);
     expect(release.github.release).toBe(false);
     expect(release.npm.publish).toBe(false);

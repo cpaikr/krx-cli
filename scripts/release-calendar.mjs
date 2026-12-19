@@ -67,7 +67,7 @@ if (
     JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
   const calendar = await read("../src/calendar/krx-closures.json");
   const { version } = await read("../package.json");
-  const path = "../src/calendar/release-check.json";
+  const path = "../release-calendar-check.json";
   if (mode === "record") {
     const record = await recordCalendar(calendar, version, new Date());
     await writeFile(

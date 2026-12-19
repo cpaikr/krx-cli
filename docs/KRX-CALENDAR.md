@@ -22,7 +22,7 @@ calls.
 
 The public calendar page can return HTTP 403 to hosted runners. The release
 hook runs `node scripts/release-calendar.mjs record` on the maintainer machine
-and stages `src/calendar/release-check.json` only after the official dates and
+and stages `release-calendar-check.json` only after the official dates and
 names match. No API key is needed. The record documents the maintainer's
 comparison. KRX does not sign it.
 
