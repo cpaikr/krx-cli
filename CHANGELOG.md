@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.9.1](https://github.com/cpaikr/krx-cli/compare/v1.9.0...v1.9.1) (2026-12-19)
+
+### Bug Fixes
+
+* **calendar:** 휴장일 조회 세션 유지 ([d505144](https://github.com/cpaikr/krx-cli/commit/d5051445e7a4e4ee80f94fce6f275b64ff152d46))
+* **ci:** 검토한 워크플로 버전과 보안 패치 고정값 반영 ([5be5130](https://github.com/cpaikr/krx-cli/commit/5be5130a2793cfc7f6b0c3f318039c930b0c6eb6))
+* **deps:** 개발 도구 하위 의존성 보안 패치 반영 ([8d878fb](https://github.com/cpaikr/krx-cli/commit/8d878fb119211e149fd68ff4160a2d3baeaf9864))
+* **deps:** 개발 환경에서 보안 패치 버전 사용 ([7857040](https://github.com/cpaikr/krx-cli/commit/78570405f42572c33b15ccd7ac1f225aefffba80))
+* **deps:** 데이터 처리 라이브러리 보안 패치 적용 ([9d28c49](https://github.com/cpaikr/krx-cli/commit/9d28c4903072d2d062dd78ef7071f2c0433ddc2e))
+* **sdk:** 같은 클라이언트의 할당량 파일 경합 완화 ([2a00811](https://github.com/cpaikr/krx-cli/commit/2a0081189a31382718ee48fe6460f7c7ccad9945))
+* **sdk:** 날짜 변환 오류를 처리하고 의존성 버전 검증값 갱신 ([a25f34e](https://github.com/cpaikr/krx-cli/commit/a25f34ea7d786853fe493462c563dc3b462e5c8f))
+* **sdk:** 잠금 재시도 전에 요청 기한 검사 ([56db0e6](https://github.com/cpaikr/krx-cli/commit/56db0e622d72b24be38e4c0b21961ce864648dad))
+* **windows:** 해제 중인 잠금의 소유자 파일 접근 방지 ([c94a59b](https://github.com/cpaikr/krx-cli/commit/c94a59be406656a3a28fab7f754a85a974e15170))
+
 ## [1.9.0](https://github.com/cpaikr/krx-cli/compare/v1.8.2...v1.9.0) (2026-11-09)
 
 ### Features
