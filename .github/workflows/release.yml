@@ -1,18 +1,24 @@
-# Build and publish all targets; automated tests and consumer certification run only on Linux.
+# Build and publish all targets; full consumer certification runs only on Linux.
 name: Native release
 on:
   push:
     tags:
       - v*
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      windows_only:
+        description: "Test only the Windows x64 package without contacting KRX or publishing"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.windows_only && 'windows-' || '' }}${{ github.ref }}
   cancel-in-progress: false
 jobs:
   verify:
     name: Verify release source
+    if: github.event_name != 'workflow_dispatch' || !inputs.windows_only
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 35
     steps:
@@ -92,13 +98,14 @@ jobs:
             node-arch: arm64
             binding: target/aarch64-unknown-linux-gnu/release/libkrx_node.so
             executable: target/aarch64-unknown-linux-gnu/release/krx
-          - id: win32-x64-msvc
+          - &windows-target
+            id: win32-x64-msvc
             runner: windows-2025
             rust-target: x86_64-pc-windows-msvc
             node-arch: x64
             binding: target/x86_64-pc-windows-msvc/release/krx_node.dll
             executable: target/x86_64-pc-windows-msvc/release/krx.exe
-    steps:
+    steps: &package-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -119,6 +126,9 @@ jobs:
         run:
           node scripts/native-package/pack.mjs --package target/native-package/${{ matrix.id }}/package
           --target ${{ matrix.id }} --artifacts target/native-package/${{ matrix.id }}/artifacts
+      - name: Smoke test the packed Windows CLI and Node binding
+        if: matrix.id == 'win32-x64-msvc'
+        run: node scripts/native-package/smoke.mjs target/native-package/${{ matrix.id }}/artifacts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: krx-native-archive-${{ matrix.id }}
@@ -126,6 +136,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
     needs: verify
+  windows-candidate:
+    name: Windows x64 candidate (no publication)
+    if: github.event_name == 'workflow_dispatch' && inputs.windows_only
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - *windows-target
+    steps: *package-steps
   consume:
     name: Consume ${{ matrix.target.id }} / Node ${{ matrix.node }}
     needs:

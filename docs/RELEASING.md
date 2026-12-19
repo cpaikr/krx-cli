@@ -44,25 +44,38 @@ package and Cargo versions, and checkout agree and that the commit belongs to
 The workflow verifies repository contracts and dependency policy on Linux, then
 builds and packages every supported native target. Automated Rust tests, Node
 22/24 clean-install certification, and frozen installed-product compatibility run
-only on Linux GNU x64 and ARM64. macOS ARM64 and Windows x64 release jobs build
-and package archives without test or consumer-certification jobs.
+only on Linux GNU x64 and ARM64. The Windows x64 build must pass the
+[offline installed-package smoke test](TESTING.md) before uploading its archive.
+macOS ARM64 only builds and packages its archive.
 
-This project explicitly limits CI to Linux while retaining all-platform release
-builds. All four archives and complete Linux reports are required before assembling
+Routine CI runs only on Linux. All four archives and complete Linux reports are required before assembling
 the release bundle. Each Linux report must identify the expected source, version,
 and archive SHA-256; portable package contents and native capabilities must agree
 across the certified Linux consumers. Every archive receives a checksum; macOS and
-Windows entries have an empty `nodeMajors` list because they have no CI consumer
-evidence.
+Windows entries have an empty `nodeMajors` list because only Linux runs the
+full certification suite.
 
 CI owns publication with a job-scoped write token. It creates a draft, uploads
 missing assets, downloads and compares their bytes with the assembled bundle,
 then publishes. Published assets are never overwritten by this pipeline.
 Workflow artifacts are temporary intermediates, not the supported download channel.
 
-A manual run of **Native release** on a branch builds all targets, certifies Linux consumers, and produces
+By default, a manual run of **Native release** on a branch builds all targets,
+certifies Linux consumers, and produces
 the bundle without publishing or creating a tag. Use it to validate workflow
 changes before preparing a real release.
+
+To check only the Windows x64 candidate, select **windows_only** on manual
+dispatch or run the following command with `BRANCH` set to a remote branch name.
+
+```bash
+gh workflow run release.yml --ref "$BRANCH" -f windows_only=true
+```
+
+This mode reuses the Windows build, packaging, smoke test, and artifact upload.
+It needs GitHub and build dependencies but makes no KRX requests. It skips the
+full verification chain, creates no release bundle, and cannot publish. Tag
+pushes always run the full verification chain.
 
 ## Install and upgrade
 
