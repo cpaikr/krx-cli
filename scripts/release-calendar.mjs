@@ -40,15 +40,16 @@ export async function recordCalendar(
   };
 }
 
-export function verifyCalendar(calendar, version, record, committedAt) {
+export function verifyCalendar(calendar, version, record, referenceTime) {
   const { checkedAt, ...actual } = record;
   const checked = new Date(checkedAt);
-  const age = committedAt - checked;
+  assert.equal(checkedAt, checked.toISOString(), "Invalid calendar check time");
+  const age = referenceTime - checked;
   assert.ok(
     age >= 0 && age <= 86400000,
     "Calendar check must precede verification by at most one day",
   );
-  const year = yearAt(committedAt);
+  const year = yearAt(referenceTime);
   assert.equal(yearAt(checked), year);
   assert.deepEqual(
     actual,
@@ -69,9 +70,16 @@ export async function checkScheduled(
     return "live";
   } catch (error) {
     if (!(error instanceof CalendarPageForbidden)) throw error;
-    const record = await loadRecord();
-    verifyCalendar(calendar, version, record, now);
-    return record.checkedAt;
+    try {
+      const record = await loadRecord();
+      verifyCalendar(calendar, version, record, now);
+      return record.checkedAt;
+    } catch (cause) {
+      throw new Error(
+        "KRX calendar page returned HTTP 403 and no valid check is available. Refresh KRX_CALENDAR_CHECK as described in docs/KRX-CALENDAR.md.",
+        { cause },
+      );
+    }
   }
 }
 

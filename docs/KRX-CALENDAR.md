@@ -15,8 +15,29 @@ pnpm calendar:update
 ```
 
 Review every added, removed, or renamed closure before committing an update.
-The scheduled contract workflow checks calendar freshness before credentialed
-calls.
+
+## Weekly contract check
+
+The Thursday 06:20 KST workflow compares the official calendar before spending
+API quota. Only HTTP 403 on the initial public page permits a recent maintainer
+check. The runner logs a warning and verifies the version, KST year, snapshot
+hash and time against the current clock. Future checks and checks older than
+24 hours fail. OTP errors, data errors and calendar differences still stop
+the workflow. Manual dry runs make no network requests to KRX.
+
+On a machine with access to the public calendar, refresh the repository variable
+from a clean checkout of current `origin/main` before the weekly run. Allow
+time for GitHub scheduling delays. No KRX API key is needed.
+
+```sh
+record=$(node scripts/release-calendar.mjs evidence) &&
+  gh variable set KRX_CALENDAR_CHECK --repo cpaikr/krx-cli --body "$record"
+```
+
+If the variable is unset, the same 24-hour check applies to the release record.
+A release record alone cannot cover recurring runs. If the live comparison fails,
+investigate the difference and rerun it after any reviewed update. Never edit
+the timestamp manually.
 
 ## Release verification
 
