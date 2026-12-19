@@ -1,4 +1,4 @@
-# Build and publish all targets; automated tests and consumer certification run only on Linux.
+# Build and publish all targets; full consumer certification run only on Linux.
 name: Native release
 on:
   push:
@@ -119,6 +119,9 @@ jobs:
         run:
           node scripts/native-package/pack.mjs --package target/native-package/${{ matrix.id }}/package
           --target ${{ matrix.id }} --artifacts target/native-package/${{ matrix.id }}/artifacts
+      - name: Smoke test the packed Windows CLI and Node binding
+        if: matrix.id == 'win32-x64-msvc'
+        run: node scripts/native-package/smoke.mjs target/native-package/${{ matrix.id }}/artifacts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: krx-native-archive-${{ matrix.id }}

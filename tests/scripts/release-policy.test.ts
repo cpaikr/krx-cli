@@ -194,7 +194,34 @@ describe("private Git release policy", () => {
     expect(release.jobs.consume.needs).toEqual(["build", "verify-native"]);
     const { build, ...verificationJobs } = release.jobs;
     assertBlacksmithWorkflow(YAML.stringify({ jobs: verificationJobs }));
-    expect(build.steps.some((step: { if?: string }) => step.if)).toBe(false);
+    expect(Object.keys(release.on).sort()).toEqual([
+      "push",
+      "workflow_dispatch",
+    ]);
+    expect(release.on.push).toEqual({ tags: ["v*"] });
+    expect(build.strategy.matrix.include).toContainEqual(
+      expect.objectContaining({
+        id: "win32-x64-msvc",
+        runner: "windows-2025",
+        "node-arch": "x64",
+      }),
+    );
+    const conditional = build.steps.filter((step: { if?: string }) => step.if);
+    expect(conditional).toMatchObject([
+      {
+        if: "matrix.id == 'win32-x64-msvc'",
+        run: "node scripts/native-package/smoke.mjs target/native-package/${{ matrix.id }}/artifacts",
+      },
+    ]);
+    const smoke = build.steps.indexOf(conditional[0]);
+    expect(build.steps[smoke - 1].run).toContain(
+      "scripts/native-package/pack.mjs",
+    );
+    expect(build.steps[smoke + 1].with.path).toBe(
+      "target/native-package/${{ matrix.id }}/artifacts/*.tgz",
+    );
+    expect(conditional[0]).not.toHaveProperty("continue-on-error");
+    expect(build).not.toHaveProperty("continue-on-error");
     for (const step of build.steps) {
       expect(step.run ?? "").not.toMatch(/cargo (?:test|check|clippy|fmt)\b/u);
     }

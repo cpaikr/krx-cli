@@ -23,7 +23,11 @@ postconditions against the same archive.
 
 Blacksmith continuous CI covers Linux GNU x64 and ARM64 under Node 22 and 24.
 The release workflow builds macOS ARM64, Linux GNU x64/ARM64, and Windows x64,
-with build and packaging jobs only on macOS and Windows. Rust verification,
+with packaging only on macOS. The Windows build runs
+`node scripts/native-package/smoke.mjs target/native-package/win32-x64-msvc/artifacts`
+under Node 24 before upload. It installs the sole archive offline in a temporary
+project, checks the installed CLI's stock schema against the frozen response
+fields, and checks the public Node client's operation count. Rust verification,
 Node 22/24 consumer certification, and installed-product compatibility run only on
 Linux. Linux reports bind source revision and archive SHA-256 before publication;
 all four archives remain required. Manual release-workflow dispatch uses this scope without
