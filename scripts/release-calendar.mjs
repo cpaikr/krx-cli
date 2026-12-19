@@ -76,7 +76,7 @@ export async function checkScheduled(
       return record.checkedAt;
     } catch (cause) {
       throw new Error(
-        "KRX calendar page returned HTTP 403 and no valid check is available. Refresh KRX_CALENDAR_CHECK as described in docs/KRX-CALENDAR.md.",
+        "KRX calendar page returned HTTP 403 and no valid check is available. Supply calendar_check as described in docs/KRX-CALENDAR.md.",
         { cause },
       );
     }

@@ -25,19 +25,24 @@ hash and time against the current clock. Future checks and checks older than
 24 hours fail. OTP errors, data errors and calendar differences still stop
 the workflow. Manual dry runs make no network requests to KRX.
 
-On a machine with access to the public calendar, refresh the repository variable
-from a clean checkout of current `origin/main` before the weekly run. Allow
-time for GitHub scheduling delays. No KRX API key is needed.
+If the calendar step fails on main, GitHub opens one tracking issue or updates
+the existing one. The next successful calendar step on main closes it. Check
+the separate API results in the linked run. A dry run never changes the issue.
+
+From a clean checkout of current main with dependencies installed, review the
+call plan and confirm the public calendar before dispatching one live retry.
+Only the GitHub workflow needs the API key. The retry spends up to 31 calls.
 
 ```sh
-record=$(node scripts/release-calendar.mjs evidence) &&
-  gh variable set KRX_CALENDAR_CHECK --repo cpaikr/krx-cli --body "$record"
+pnpm contract:dry-run &&
+  record=$(node scripts/release-calendar.mjs evidence) &&
+  gh workflow run contract-drift.yml --ref main -f dry_run=false -f calendar_check="$record"
 ```
 
-If the variable is unset, the same 24-hour check applies to the release record.
-A release record alone cannot cover recurring runs. If the live comparison fails,
-investigate the difference and rerun it after any reviewed update. Never edit
-the timestamp manually.
+The input is public and applies to one dispatch. Without it, the same 24-hour
+limit applies to the committed release record. If the comparison fails, inspect
+`pnpm calendar:check` and review differences before updating the snapshot.
+Never edit the timestamp manually.
 
 ## Release verification
 

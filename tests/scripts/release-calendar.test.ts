@@ -89,8 +89,8 @@ it("accepts a matching recent check only when the public page returns 403", asyn
       load,
       fail(403),
     ),
-  ).rejects.toThrow(/403.*KRX_CALENDAR_CHECK/);
+  ).rejects.toThrow(/403.*calendar_check/);
   await expect(
     checkScheduled({ years: {} }, version, check, load, fail(403)),
-  ).rejects.toThrow(/403.*KRX_CALENDAR_CHECK/);
+  ).rejects.toThrow(/403.*calendar_check/);
 });
