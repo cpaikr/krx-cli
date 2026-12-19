@@ -27,17 +27,17 @@ pnpm release
 Choose the intended version when prompted. `release-it` first fetches `origin/main`
 and requires the checkout to match it. After bumping `package.json` and the
 changelog, it synchronizes the Cargo workspace and Cargo.lock through Cargo and
-checks that every version agrees before the release commit, tag, and push. It
-does not rerun `pnpm verify`: pull-request CI already gated the merged source, and
-the tag's release workflow runs the full gate again before anything is
-published. This keeps preparation to seconds and avoids long local runs that a
-sleep or reboot can interrupt. The Node package's `0.0.0` version is an assembly template; assembly
-replaces it with the root version.
+checks that every version agrees. Before committing, the maintainer machine
+compares the current KST year's snapshot with the public KRX page. A failed
+request or mismatch stops preparation. Review the [calendar check](KRX-CALENDAR.md)
+and any local changes before retrying. The Node package's `0.0.0` template
+version is replaced during assembly.
 
 Local preparation never creates a GitHub Release or publishes to npm. The pushed
 `v<version>` tag starts `.github/workflows/release.yml`. It checks that the tag,
 package and Cargo versions, and checkout agree and that the commit belongs to
-`origin/main`.
+`origin/main`. It also verifies the release calendar record offline. A manual
+branch run checks current-year coverage without requiring a release record.
 
 ## Certification and publication
 

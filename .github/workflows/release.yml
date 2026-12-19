@@ -38,8 +38,10 @@ jobs:
       - name: Reconcile release source and version
         env:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: node scripts/release-version.mjs check "$RELEASE_TAG"
-      - run: pnpm check && pnpm calendar:check && pnpm audit:prod
+        run: |
+          node scripts/release-version.mjs check "$RELEASE_TAG"
+          node scripts/release-calendar.mjs check "$RELEASE_TAG"
+      - run: pnpm check && pnpm audit:prod
       - name: Enforce Rust advisory, license, ban, and source policy
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
         with:

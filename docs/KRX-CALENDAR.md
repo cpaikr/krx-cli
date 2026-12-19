@@ -17,3 +17,16 @@ pnpm calendar:update
 Review every added, removed, or renamed closure before committing an update.
 The scheduled contract workflow checks calendar freshness before credentialed
 calls.
+
+## Release verification
+
+The public calendar page can return HTTP 403 to hosted runners. The release
+hook runs `node scripts/release-calendar.mjs record` on the maintainer machine
+and stages `release-calendar-check.json` only after the official dates and
+names match. No API key is needed. The record documents the maintainer's
+comparison. KRX does not sign it.
+
+Tag CI verifies the package version, KST year and SHA-256 of the parsed snapshot
+against this record. The check must occur within 24 hours before the release
+commit and in the same KST year. Using the commit time keeps reruns repeatable.
+The scheduled live check remains independent.
