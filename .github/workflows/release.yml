@@ -102,7 +102,7 @@ jobs:
             executable: target/aarch64-unknown-linux-gnu/release/krx
           - &windows-target
             id: win32-x64-msvc
-            runner: windows-2025
+            runner: blacksmith-2vcpu-windows-2025
             rust-target: x86_64-pc-windows-msvc
             node-arch: x64
             binding: target/x86_64-pc-windows-msvc/release/krx_node.dll

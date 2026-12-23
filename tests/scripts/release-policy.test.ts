@@ -232,7 +232,7 @@ describe("private Git release policy", () => {
     expect(build.strategy.matrix.include).toContainEqual(
       expect.objectContaining({
         id: "win32-x64-msvc",
-        runner: "windows-2025",
+        runner: "blacksmith-2vcpu-windows-2025",
         "node-arch": "x64",
       }),
     );
