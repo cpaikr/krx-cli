@@ -4,7 +4,7 @@
   "description": "Native KRX Open API CLI and Node.js SDK",
   "type": "module",
   "engines": {
-    "node": ">=22 <23 || >=24 <25"
+    "node": ">=22 <23 || >=24 <27"
   },
   "exports": {
     ".": {
