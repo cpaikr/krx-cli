@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>Does zero mean no match? | krx-cli architecture</title>
+<style>
+:root{--ink:#102d4e;--body:#243c55;--muted:#495f74;--rule:#d2dfeb;--accent:#15549d;--sky:#e2effe;--tint:#f4f8fc;--paper:#fff;--warm:#fff2de;--ochre:#804214;--line:#88a0b8;--column:46rem}
+*{box-sizing:border-box}
+html{font:100%/1.65 system-ui,sans-serif;color:var(--body);background:var(--paper);font-variant-numeric:tabular-nums;scroll-padding-top:1.4rem}
+body,h1,h2,h3,p,figure,ol,ul,dl,dd{margin:0}
+body{font-size:1.065rem;overflow-wrap:anywhere}
+button,select,input,code,kbd,output,pre{font:inherit}
+svg text{font-family:inherit}
+button,select,summary{cursor:pointer}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:.18rem solid var(--accent);outline-offset:.22rem;border-radius:.2rem}
+h1,h2,h3,strong,dt,b{color:var(--ink)}
+h1,h2,h3{letter-spacing:-.036em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(2.55rem,5vw,4.65rem);line-height:1.01;font-weight:720;letter-spacing:-.042em;max-width:17ch}
+h2{font-size:clamp(1.9rem,3vw,2.58rem);font-weight:725;margin:.45rem 0 1.2rem}
+h3{font-size:1.37rem;margin:2rem 0 .65rem;letter-spacing:-.025em}
+code{font-size:.95em;line-height:inherit;font-weight:585;color:var(--ink)}
+p+p{margin-top:1rem}
+p{max-width:68ch}
+abbr{text-decoration:none}
+[id]{scroll-margin-top:.65rem}
+.wrap{width:min(69rem,91%);margin-inline:auto}
+.skip{position:absolute;inset:.5rem auto auto .5rem;background:white;padding:.75rem;z-index:5;transform:translateY(-200%)}
+.skip:focus{transform:none}
+.brand{display:flex;align-items:center;gap:.8rem;justify-content:space-between;padding:1.1rem 0;border-bottom:1px solid var(--rule)}
+.logo{display:flex;align-items:center;gap:.58rem;line-height:1;font-size:1.01rem;font-weight:680;color:var(--ink);letter-spacing:-.024em}
+.logo svg{width:2rem;flex:none;color:var(--accent)}
+.small,.micro,.label,.caption,figcaption{font-size:.89rem;line-height:1.5;color:var(--muted)}
+.label{display:block;color:var(--accent);font-size:.745rem;letter-spacing:.105em;text-transform:uppercase;font-weight:760}
+.hero{display:grid;align-items:center;grid-template-columns:1.18fr 1fr;gap:2rem;padding:3.65rem 0 2rem}
+.lead{font-size:clamp(1.1rem,1.8vw,1.37rem);line-height:1.5;margin-top:1.2rem;letter-spacing:-.013em;max-width:42ch;text-wrap:pretty}
+.hero svg{width:100%;max-width:30rem;height:auto;justify-self:end;display:block}
+.hero .label{margin-bottom:.9rem}
+.seal{display:flex;gap:.35rem 1.5rem;flex-wrap:wrap;justify-content:space-between;font-size:.855rem;color:var(--muted);border-bottom:1px solid var(--rule);padding:0 0 1.6rem}
+.seal code{letter-spacing:.018em}
+.layout{display:grid;grid-template-columns:minmax(12rem,15rem) minmax(0,var(--column));gap:clamp(2.5rem,6vw,6.2rem);align-items:start;padding-top:3rem}
+aside{position:sticky;top:1.5rem;max-height:calc(100vh - 3rem);overflow:auto;padding:.4rem .45rem .45rem}
+aside .label{color:var(--muted);margin-bottom:.85rem}
+aside ol{list-style:none;padding:0}
+aside li+li{margin-top:.28rem}
+aside a{display:flex;gap:.65rem;align-items:baseline;padding:.44rem 0;color:var(--muted);font-weight:540;text-decoration:none;font-size:.925rem;line-height:1.35}
+aside a span{font-size:.78rem;letter-spacing:.025em}
+aside a[aria-current],aside a:hover{font-weight:690;color:var(--accent)}
+aside .top{display:inline-block;border-top:1px solid var(--rule);margin-top:1.35rem;padding-top:.88rem;font-size:.85rem}
+main{min-width:0}
+main>section{min-width:0;padding-bottom:3.35rem}
+main>section+section{border-top:1px solid var(--rule);padding-top:3.3rem}
+figure{margin:1.55rem 0 1.75rem}
+figcaption{margin-top:.72rem;max-width:78ch}
+figcaption strong{font-weight:660}
+.panel{padding:1.4rem;background:var(--tint);border:1px solid var(--rule);border-radius:.95rem}
+figure .label,details .label{margin-bottom:.75rem}
+figure p{font-size:.975rem;line-height:1.52}
+ol,ul{padding-left:1.3rem}
+li::marker{color:var(--accent);font-weight:680}
+.steps li+li{margin-top:.8rem}
+.steps li{padding-left:.28rem}
+details{margin-top:1.4rem;font-size:.95rem;color:var(--body);border-left:3px solid var(--accent);background:var(--tint);padding:.74rem 1rem;border-radius:0 .6rem .6rem 0}
+summary{color:var(--accent);font-weight:655}
+summary::marker{font-size:.8em}
+details[open]>summary{margin-bottom:.72rem}
+details p+p{margin-top:.7rem}
+details.notes{border-left:0;background:none;padding:.3rem 0 0;font-size:.9rem}
+details.notes summary{color:var(--muted);font-weight:600;display:list-item;width:fit-content}
+details.notes a{font-weight:590}
+details.notes ul{margin-top:.65rem;padding-left:1.15rem}
+details.notes li+li{margin-top:.55rem}
+details.notes small{font-size:.94em;color:var(--muted)}
+.matrix{width:100%;border-collapse:collapse;font-size:.94rem;line-height:1.53;text-align:left}
+.matrix th,.matrix td{vertical-align:top;padding:.72rem .6rem;border-bottom:1px solid var(--rule)}
+.matrix th{font-weight:660;color:var(--ink)}
+.matrix th:first-child,.matrix td:first-child{padding-left:0}
+.matrix td:last-child,.matrix th:last-child{padding-right:0}
+.matrix thead th{border-bottom:1.5px solid var(--line)}
+.matrix tbody th{width:30%}
+.interactive{display:none}
+.js .interactive{display:flex}
+button,select{background:var(--paper);padding:.57rem .88rem;min-height:2.7rem;border-radius:.45rem;border:1px solid var(--line);color:var(--ink);font-size:.945rem;line-height:1.28;font-weight:625}
+button:not(:disabled):hover,select:hover{border-color:var(--accent);color:var(--accent);background:var(--sky)}
+button[aria-pressed=true],button.primary{color:#fff;background:var(--accent);border-color:var(--accent)}
+button[aria-pressed=true]:hover,button.primary:not(:disabled):hover{background:#103d73;color:#fff}
+button:disabled{cursor:default;color:var(--muted);border-color:var(--rule);background:var(--tint)}
+footer{padding:1.35rem 0 3.6rem;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+footer a{font-weight:650}
+@media(max-width:950px){
+ .wrap{width:min(92%,var(--column))}
+ .layout{grid-template-columns:minmax(0,1fr);gap:2.6rem;padding-top:1.7rem}
+ aside{position:static;max-height:none;padding:0;overflow:visible}
+ aside ol{display:grid;grid-template-columns:1fr 1fr;gap:.18rem 1rem}
+ aside li+li{margin:0}
+ aside a{padding:.42rem .1rem}
+ aside .top{display:none}
+ .hero{gap:1rem;padding:2rem 0 1.5rem;grid-template-columns:1.12fr 1fr}
+}
+@media(max-width:700px){
+ body{font-size:1rem}
+ .wrap{width:calc(100% - 2.3rem)}
+ .hero{grid-template-columns:1fr;justify-items:start;padding:2rem 0 1.4rem;gap:1.4rem}
+ .hero svg{justify-self:center;max-width:24rem}
+ h1{font-size:clamp(2.4rem,9.3vw,3.55rem)}
+ .brand{padding:.95rem 0}.brand .small{font-size:.8rem}
+ .seal{padding-bottom:1.1rem;font-size:.815rem}
+ .seal code{font-size:.925em;letter-spacing:0}
+ .layout{gap:2.1rem}
+ aside a{gap:.45rem;font-size:.868rem}
+ aside ol{gap:.12rem .7rem}
+ .panel{padding:1rem}
+ main>section{padding-bottom:2.5rem}
+ main>section+section{padding-top:2.5rem}
+
+ .matrix{font-size:.9rem}.matrix th,.matrix td{padding:.56rem .44rem}
+ button,select{font-size:.93rem;padding:.57rem .72rem}
+}
+@media(max-width:400px){
+ .brand .logo{font-size:.91rem}
+ .brand .small{font-size:.75rem}
+ .logo svg{width:1.6rem}
+ aside ol{grid-template-columns:1fr}
+ .seal code{font-size:.91em}
+}
+@media print{
+ @page{margin:16mm}
+ body{font-size:10.5pt}
+ .wrap{width:100%}
+ .layout{display:block}
+ aside,.interactive,.skip,footer>a,.js .interactive{display:none}
+ .hero{padding:1rem 0;gap:1rem;grid-template-columns:1.1fr 1fr}
+ h1{font-size:30pt}h2{font-size:21pt}
+ main>section{padding-bottom:1rem}
+ main>section+section{padding-top:1.2rem}
+ h2,h3,summary{break-after:avoid}
+ figure,.panel,.flow li,tr,.node{break-inside:avoid}
+ figure,details{margin:1rem 0}
+}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.05rem;margin-top:1.1rem}
+.pair>div{border-top:1px solid var(--rule);padding-top:.8rem}
+.pair p{font-size:.91rem}
+.callout{background:var(--sky);border-left:3px solid var(--accent);padding:.9rem 1rem;margin-top:1rem;line-height:1.45}
+.callout>strong{display:block;font-size:1rem;margin-bottom:.32rem}
+.callout p{margin-top:.25rem;font-size:.92rem}
+.callout.refused{background:var(--warm);border-color:var(--ochre)}
+.callout.refused strong{color:var(--ochre)}
+.tape{background:var(--ink);color:white;border-radius:.45rem;padding:1rem 1.15rem;line-height:1.7;font-weight:560;font-size:.95rem}
+.tape em{font-style:normal;color:#ffe1c5;font-weight:670}
+.tape span{display:block}
+.tape + .small{margin-top:.6rem}
+@media(max-width:700px){.pair{grid-template-columns:1fr;gap:.7rem}}
+@media print{.tape,.tape em{background:white;color:var(--ink)}}
+h1{max-width:12ch}
+.hero svg{max-width:28rem}
+.crossroads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem .85rem}
+.crossroads .node{border:1px solid var(--line);border-radius:.55rem;padding:.86rem .95rem;background:white;font-size:.94rem;line-height:1.47}
+.crossroads strong{display:block;font-size:1.02rem;letter-spacing:-.01em;margin-bottom:.17rem}
+.crossroads .node kbd{font-size:.91rem;color:var(--muted);font-weight:530}
+.crossroads .join{grid-column:1/-1;padding:.84rem 1rem;border:1px solid var(--accent);background:var(--sky);border-radius:.5rem;text-align:center;font-size:.93rem;line-height:1.43}
+.crossroads .wire{grid-column:1/-1;color:var(--accent);font-size:.85rem;font-weight:650;display:flex;align-items:center;justify-content:center;gap:.52rem;line-height:1.3}
+.wire:before{content:"↓";font-size:1.22rem}
+.keymap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.1rem}
+.keymap div{border-top:2px solid var(--accent);padding-top:.6rem}
+.keymap strong{font-weight:660;font-size:1.03rem}
+.keymap p{font-size:.945rem;margin:.38rem 0}
+.keymap .small{font-size:.87rem;display:block;color:var(--muted)}
+.js .selector{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.1rem 0 1.15rem}
+.selector b{font-size:.93rem;flex:0 0 6rem}
+.selector button{font-size:.92rem;flex:1 0 6rem;line-height:1.3}
+.selector .choices{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 auto}
+#state-lab .pair{margin:0;gap:1rem}
+#state-lab .pair div{border:1px solid var(--line);background:white;border-radius:.5rem;padding:.92rem .96rem;line-height:1.42}
+#state-lab .pair div.bad{background:#fffaf2;border-color:var(--ochre);border-style:dashed}
+#state-lab .pair p{font-size:.91rem;margin:.3rem 0}
+#state-lab .pair .caption{display:block;font-size:.855rem;margin-top:.2rem}
+#state-lab .pair strong{font-size:1rem}
+#state-lab .summary{font-size:1.1rem;letter-spacing:-.012em}
+#state-lab .letter{color:var(--accent);font-size:.85rem;font-weight:660;margin:.65rem 0 .55rem;text-align:center}
+#state-lab .callout{margin-top:0}
+.states thead th:first-child{width:20%}
+.states tbody th{width:20%}
+@media(max-width:700px){
+ .crossroads,.keymap{grid-template-columns:minmax(0,1fr)}
+ .crossroads .join{text-align:left}
+ .crossroads .wire{justify-content:flex-start}
+ .selector b{flex-basis:100%}
+ .selector .choices{width:100%}
+ .selector button{padding:.54rem .29rem;font-size:.86rem;flex:1 0 3.8rem}
+ #state-lab .pair{gap:.63rem}
+ #state-lab .pair div{padding:.72rem .86rem}
+ .states td,.states th{font-size:.865rem}
+}
+@media(max-width:370px){
+ .panel{padding:.86rem}
+ .matrix td,.matrix th{font-size:.83rem;padding:.48rem .27rem}
+}
+@media print{.js .selector{display:none}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#map">Skip to the architecture</a>
+<header class="wrap">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 34 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4H11V11H3ZM3 21H11V28H3ZM23 12H31V20H23ZM11 7.5H14Q17 7.5 17 11V21Q17 24.5 14 24.5H11M17 16H23"/></svg>
+      krx-cli
+    </div>
+    <span class="small">Architecture · <time datetime="2026-12-23">23 Dec 2026</time></span>
+  </div>
+  <div class="hero">
+    <div>
+      <span class="label">One search across two markets</span>
+      <h1>Does zero mean no match?</h1>
+      <p class="lead">A stock search returns no rows. Both markets might have been checked. Or one might be missing. How can a caller tell?</p>
+    </div>
+    <svg viewBox="0 0 444 234" role="img" aria-labelledby="cover-title cover-desc">
+      <title id="cover-title">Two searches with zero rows and different coverage</title>
+      <desc id="cover-desc">Two successful market lookups yield empty. If only KOSPI answers, the same count is partial.</desc>
+      <rect width="444" height="234" rx="12" fill="#f4f8fc"/>
+      <g fill="#495f74" font-size="15" font-weight="650"><text x="28" y="40">KOSPI</text><text x="135" y="40">KOSDAQ</text><text x="292" y="40">Search result</text></g>
+      <g fill="white" stroke="#88a0b8" stroke-width="1.4">
+        <rect x="21" y="57" width="95" height="62" rx="6"/><rect x="129" y="57" width="95" height="62" rx="6"/>
+        <rect x="21" y="145" width="95" height="62" rx="6"/>
+        <rect x="129" y="145" width="95" height="62" rx="6" fill="#fff2de" stroke="#804214" stroke-dasharray="4 3"/>
+        <rect x="275" y="57" width="147" height="62" rx="6" stroke="#15549d" fill="#e2effe"/>
+        <rect x="275" y="145" width="147" height="62" rx="6" stroke="#804214" fill="#fff2de"/>
+      </g>
+      <g text-anchor="middle" font-size="16" font-weight="625" fill="#102d4e">
+        <text x="68.5" y="94">Read</text><text x="176.5" y="94">Read</text><text x="68.5" y="182">Read</text><text x="176.5" y="182" fill="#804214">Missing</text>
+        <text x="348.5" y="84" fill="#15549d">empty</text><text x="348.5" y="106" font-weight="520">0 rows</text>
+        <text x="348.5" y="172" fill="#804214">partial</text><text x="348.5" y="194" font-weight="520">0 rows</text>
+      </g>
+      <path d="M233 88H265M258 81L265 88L258 95M233 176H265M258 169L265 176L258 183" stroke="#15549d" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+  </div>
+  <div class="seal">
+    <span>CLI and Node.js search, the Rust SDK, caching and results</span>
+    <span>Later changes are outside this snapshot.</span>
+    <span>Commit <a href="https://github.com/cpaikr/krx-cli/commit/b25facbb5e33fd1ed78cdd2a9c863a11313250d5"><code>b25facbb5e33fd1ed78cdd2a9c863a11313250d5</code></a></span>
+    <span>All examples use fictional rows and simulated responses.</span>
+  </div>
+</header>
+<div class="wrap layout">
+<aside>
+  <nav aria-label="Chapters">
+    <span class="label">Contents</span>
+    <ol>
+      <li><a href="#map"><span>01</span>One search, two calls</a></li>
+      <li><a href="#cache"><span>02</span>What the cache stores</a></li>
+      <li><a href="#reduce"><span>03</span>Reading an empty list</a></li>
+      <li><a href="#live"><span>04</span>What a retry costs</a></li>
+    </ol>
+    <a class="top" href="#top">Back to the question</a>
+  </nav>
+</aside>
+<main>
+<section id="map">
+  <span class="label">01 · One search, two calls</span>
+  <h2>Who knows which markets to check?</h2>
+  <p><strong>krx-cli</strong> reads Korea Exchange data from a terminal or a Node.js application. Take a search for the invented name “Finch”. Either entry point asks one shared Rust library to look through the stock directories of two markets.</p>
+  <figure>
+    <div class="panel crossroads">
+      <div class="node"><strong>Terminal · krx</strong><kbd>krx --offline stock search Finch</kbd><p>Clap validates the input. Tokio runs the async call.</p></div>
+      <div class="node"><strong>JavaScript · KrxClient</strong><kbd>client.searchStocks({ query: "Finch", cache: { mode: "offline" } })</kbd></div>
+      <div class="wire">Either input becomes a StockSearchRequest</div>
+      <div class="join"><strong>krx-sdk · Client::search_stocks</strong>Trim the query, choose a recent trading day and start two direct requests with one deadline.</div>
+      <div class="wire">Operation + trading date + options</div>
+      <div class="node"><strong>KOSPI directory</strong><kbd>stock_stk_isu_base_info</kbd><p>Read one historical cache entry.</p></div>
+      <div class="node"><strong>KOSDAQ directory</strong><kbd>stock_ksq_isu_base_info</kbd><p>Read a separate cache entry.</p></div>
+      <div class="join"><strong>SDK · one lookup per operation</strong>Offline reads local JSON files. An online miss can use the SDK’s quota store and an authenticated HTTPS request to KRX.</div>
+      <div class="wire">Two ComponentOutcome values in market order</div>
+      <div class="join"><strong>reduce_stock_search</strong>Match names in successful rows. Return the matches and how much of the search succeeded.</div>
+    </div>
+    <figcaption>The Node package calls a private native binding through Node-API. The CLI and the binding each call the SDK directly. In either process, <code>join_all</code> keeps KOSPI first even when KOSDAQ finishes earlier.</figcaption>
+  </figure>
+  <p>Two contracts meet at build time. The provider's OpenAPI document describes the available requests and fields. The project's product contract selects the two operations and their order. A Rust build script turns those definitions into code used by both callers.</p>
+  <p>For this example the clock reads 26 December 2026 in Korea. <code>resolve_recent</code> starts on the previous day. The bundled calendar marks 25 December closed, so both requests use <strong>20261224</strong>. The date is resolved once, before concurrent work starts.</p>
+  <details class="notes"><summary>Source notes · contracts and entry points</summary><ul>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/contracts/krx/openapi.yaml#L292-L328" title="contracts/krx/openapi.yaml · lines 292-328">Stock operations</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/contracts/product/v1/profile.yaml#L29-L53" title="contracts/product/v1/profile.yaml · lines 29-53">component order and defaults</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/build.rs#L768-L798" title="crates/krx-sdk/build.rs · lines 768-798">contract generation</a> establish the shared behavior.</li>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-cli/src/lib.rs#L8-L61" title="crates/krx-cli/src/lib.rs · lines 8-61">Clap and Tokio</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-cli/src/output.rs#L152-L187" title="crates/krx-cli/src/output.rs · lines 152-187">CLI adapter</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/packages/node/dist/client-factory.js#L201-L216" title="packages/node/dist/client-factory.js · lines 201-216">JavaScript method</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-node/src/lib.rs#L258-L275" title="crates/krx-node/src/lib.rs · lines 258-275">native binding</a> all point at <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/client.rs#L109-L148" title="crates/krx-sdk/src/client.rs · lines 109-148">the Rust stock search</a>.</li>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/request.rs#L255-L259" title="crates/krx-sdk/src/request.rs · lines 255-259">DirectRequest</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/request.rs#L276-L297" title="crates/krx-sdk/src/request.rs · lines 276-297">StockSearchRequest</a> separate the inputs. <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/calendar.rs#L244-L280" title="crates/krx-sdk/src/calendar.rs · lines 244-280">Calendar search</a> uses the <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/src/calendar/krx-closures.json#L195-L202" title="src/calendar/krx-closures.json · lines 195-202">bundled December entries</a>.</li>
+  </ul></details>
+</section>
+
+<section id="cache">
+  <span class="label">02 · What the cache stores</span>
+  <h2>Will searching for “Moss” need another file?</h2>
+  <p>The query word stays with the search. Each <code>DirectRequest</code> asks for a market directory on a date. Changing the word from Finch to Moss on the same trading date reuses the same two directories.</p>
+  <figure>
+    <div class="panel">
+      <span class="label">One KOSPI cache lookup · simplified</span>
+      <div class="tape">
+        <span><em>Operation</em> &nbsp; stock_stk_isu_base_info</span>
+        <span><em>Parameters</em> &nbsp; [(“basDd”, “20261224”)]</span>
+        <span><em>File</em> &nbsp; cache/v2/20261224/&lt;digest&gt;.json</span>
+      </div>
+      <div class="keymap" style="margin-top:1.1rem">
+        <div><strong>Locate the entry</strong><p>The v2 key uses a SHA-256 digest of a version label, the operation ID and the serialized parameters.</p><span class="small">A different market changes the operation ID.</span></div>
+        <div><strong>Validate its contents</strong><p>Check the stored version, operation, schema ID, parameters, timestamp and rows.</p><span class="small">A correctly named file can still contain an obsolete row.</span></div>
+      </div>
+    </div>
+    <figcaption>The digest selects a file. The schema ID checks compatibility with the operation's expected fields. They answer different questions.</figcaption>
+  </figure>
+  <p>Each accepted <code>Row</code> wraps a sorted map of strings to strings. All fields named by the schema must appear, with no extras. For example, dropping <code>ISU_CD</code> makes our KOSDAQ entry invalid. The decoder rejects the entry before the name filter sees it.</p>
+  <p>Offline mode accepts valid historical entries even when stale. It skips credential lookup, quota reservations and HTTP. A missing file yields <code>cache_miss</code>. An invalid file can be quarantined. A valid older-format entry can still supply the rows.</p>
+  <details><summary>Predict the next lookup after an invalid entry.</summary>
+    <p>In the example there is no older-format file. The first read reports <code>cache_invalid</code> and moves the unchanged bad file aside. The second reports <code>cache_miss</code>. The other market's good file stays available. Both lookups have the same coverage.</p>
+  </details>
+  <details class="notes"><summary>Source notes · key, row and recovery</summary><ul>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/cache.rs#L78-L118" title="crates/krx-sdk/src/cache.rs · lines 78-118">CacheKey</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/cache.rs#L1138-L1161" title="crates/krx-sdk/src/cache.rs · lines 1138-1161">v2 fields</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/cache.rs#L1187-L1244" title="crates/krx-sdk/src/cache.rs · lines 1187-1244">entry validation</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/conformer.rs#L88-L139" title="crates/krx-sdk/src/conformer.rs · lines 88-139">strict row decoding</a> describe the file.</li>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/client.rs#L726-L748" title="crates/krx-sdk/src/client.rs · lines 726-748">Offline branch</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/cache.rs#L226-L297" title="crates/krx-sdk/src/cache.rs · lines 226-297">fallback to v1</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/cache.rs#L615-L644" title="crates/krx-sdk/src/cache.rs · lines 615-644">quarantine</a> explain the second read. Compare <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/cache.rs#L1736-L1785" title="crates/krx-sdk/src/cache.rs · lines 1736-1785">recovery tests</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/client.rs#L1466-L1498" title="crates/krx-sdk/src/client.rs · lines 1466-1498">offline tests</a>.</li>
+  </ul></details>
+</section>
+
+<section id="reduce">
+  <span class="label">03 · Reading an empty list</span>
+  <h2>Which part of the answer can you trust?</h2>
+  <p>The SDK checks that both outcomes arrived in the expected order, then separates successes from failures. It scans each successful directory, looking for the lowercased query inside the full name (<code>ISU_NM</code>) or abbreviation (<code>ISU_ABBRV</code>). A match keeps its full name when available. This reuses one file for many words at the cost of scanning the rows on every search.</p>
+  <figure id="state-lab">
+    <div class="panel">
+      <span class="label">Two fictional listings · first offline read</span>
+      <div class="selector interactive" role="group" aria-label="Search query">
+        <b>Search</b>
+        <div class="choices">
+          <button type="button" data-group="query" data-v="Finch" aria-pressed="true">Finch</button>
+          <button type="button" data-group="query" data-v="Moss" aria-pressed="false">Moss</button>
+        </div>
+      </div>
+      <div class="selector interactive" role="group" aria-label="KOSPI file">
+        <b>KOSPI</b>
+        <div class="choices">
+          <button type="button" data-group="pi" data-v="valid" aria-pressed="true">Valid</button>
+          <button type="button" data-group="pi" data-v="missing" aria-pressed="false">Missing</button>
+          <button type="button" data-group="pi" data-v="invalid" aria-pressed="false">Invalid</button>
+        </div>
+      </div>
+      <div class="selector interactive" role="group" aria-label="KOSDAQ file">
+        <b>KOSDAQ</b>
+        <div class="choices">
+          <button type="button" data-group="daq" data-v="valid" aria-pressed="false">Valid</button>
+          <button type="button" data-group="daq" data-v="missing" aria-pressed="true">Missing</button>
+          <button type="button" data-group="daq" data-v="invalid" aria-pressed="false">Invalid</button>
+        </div>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="pair">
+          <div id="pi-node"><strong>KOSPI · 000001</strong><p>Paper Finch · abbr. Paper</p><span class="caption" id="pi-cap">Succeeded · full name matches</span></div>
+          <div id="daq-node" class="bad"><strong>KOSDAQ · 000002</strong><p>Lake Works · abbr. Finch Lake</p><span class="caption" id="daq-cap">Failed · cache_miss</span></div>
+        </div>
+        <div class="letter" id="coverage">↓ Finch · 1 of 2 directories read</div>
+        <div class="callout refused" id="box">
+          <strong class="summary"><span id="result">partial</span> · <span id="count">1 row</span></strong>
+          <p>Data · <span id="names">Paper Finch</span></p>
+          <p>Success · <span id="success">true</span> &nbsp; CLI exit · <span id="exit">7</span></p>
+          <p id="reason">Only one market answered. A match in the other directory could still be missing.</p>
+        </div>
+      </div>
+    </div>
+    <figcaption>Each box shows what the file would contain if valid. “Finch” finds Lake Works through its abbreviation. Switching to “Moss” removes all matches while leaving coverage unchanged. Each change resets the files to the selected conditions.</figcaption>
+  </figure>
+  <p>A <code>CompositeResult</code> keeps <code>data</code> separate from <code>completeness</code>. The latter lists the requested markets, the ones that succeeded and each failed market with its error. Search always leaves <code>skipped</code> empty. Check this state before drawing a conclusion from the row count.</p>
+  <table class="matrix states" aria-label="Stock search results in this offline example">
+    <thead><tr><th scope="col">State</th><th scope="col">Directories read</th><th scope="col">Matches</th><th scope="col">CLI exit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">complete</th><td>Both</td><td>One or more</td><td>0</td></tr>
+      <tr><th scope="row">empty</th><td>Both</td><td>Zero</td><td>3</td></tr>
+      <tr><th scope="row">partial</th><td>One</td><td>Any count</td><td>7</td></tr>
+      <tr><th scope="row">failed</th><td>Neither</td><td>Zero</td><td>1 here</td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:.85rem">Only <code>failed</code> sets <code>success</code> to false in this table. Its exit code depends on the primary error, selected in a fixed priority order. A call-wide error such as cancellation interrupts the operation before this table applies.</p>
+  <h3>What reaches the caller?</h3>
+  <p>The CLI prints the market as <code>MKT_NM</code> and warns on a partial search. Node returns <code>market</code> and includes a map of where successful rows came from. For instance, <code>provenance.KOSPI.source</code> is <code>cache</code> in the first example. The CLI omits that map from its search JSON.</p>
+  <details><summary>Can a partial market summary still rank the top gainers?</summary>
+    <p>It depends on which input failed. A summary uses two index series and two stock lists. If only an index fails, both stock lists can still be combined and ranked. Lose one stock list and the SDK withholds the rankings and combined stock statistics. Its test removes KOSDAQ stocks and checks for missing statistics and gainers.</p>
+  </details>
+  <details class="notes"><summary>Source notes · reduction and output</summary><ul>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/result.rs#L18-L85" title="crates/krx-sdk/src/result.rs · lines 18-85">Row, QueryResult and CompositeResult</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/result.rs#L138-L151" title="crates/krx-sdk/src/result.rs · lines 138-151">StockSearchMatch</a> describe what survives each step. See <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/composites.rs#L9-L105" title="crates/krx-sdk/src/composites.rs · lines 9-105">partition and finish</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/composites.rs#L107-L138" title="crates/krx-sdk/src/composites.rs · lines 107-138">name matching</a>.</li>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/completeness.rs#L11-L41" title="crates/krx-sdk/src/completeness.rs · lines 11-41">State and error selection</a> is covered by <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/completeness.rs#L65-L104" title="crates/krx-sdk/src/completeness.rs · lines 65-104">four-state tests</a> and a <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/composites.rs#L305-L329" title="crates/krx-sdk/src/composites.rs · lines 305-329">partial search</a>. Compare <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/composites.rs#L192-L238" title="crates/krx-sdk/src/composites.rs · lines 192-238">summary aggregation</a> with its <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/composites.rs#L331-L358" title="crates/krx-sdk/src/composites.rs · lines 331-358">missing market test</a>.</li>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-cli/src/output.rs#L152-L188" title="crates/krx-cli/src/output.rs · lines 152-188">CLI rows</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-cli/src/output.rs#L1184-L1216" title="crates/krx-cli/src/output.rs · lines 1184-1216">JSON envelope</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-cli/src/output.rs#L1316-L1343" title="crates/krx-cli/src/output.rs · lines 1316-1343">exit codes</a> adapt the same result as <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-node/src/lib.rs#L716-L722" title="crates/krx-node/src/lib.rs · lines 716-722">Node search</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-node/src/lib.rs#L884-L899" title="crates/krx-node/src/lib.rs · lines 884-899">Node rows</a>.</li>
+  </ul></details>
+</section>
+
+<section id="live">
+  <span class="label">04 · What a retry costs</span>
+  <h2>How many requests does one search use?</h2>
+  <p>Now imagine the same search online. Under the default policy KOSPI has a fresh entry, but KOSDAQ is missing. The SDK groups work on the same key in memory. A short-lived file lease lets one process refresh that key. It checks the cache again after obtaining the lease in case a different process just filled it.</p>
+  <figure>
+    <div class="panel">
+      <span class="label">Simulated exchange · one retry allowed</span>
+      <table class="matrix" aria-label="Two markets on a common timeline">
+        <thead><tr><th scope="col">Step</th><th scope="col">KOSPI</th><th scope="col">KOSDAQ</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Read</th><td>Fresh hit</td><td>Still missing after lease</td></tr>
+          <tr><th scope="row">Attempt 1</th><td>Ready</td><td>Reserve one · HTTP 503</td></tr>
+          <tr><th scope="row">Attempt 2</th><td>Ready</td><td>Reserve one · HTTP 200</td></tr>
+          <tr><th scope="row">Combine</th><td>Paper Finch</td><td>Lake Works</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption>One search, two matches and two quota reservations, both for KOSDAQ. The transport test simulates 503 followed by 200 and counts both sends. An HTTP 403 stops after one attempt.</figcaption>
+  </figure>
+  <p>The SDK turns off automatic retries in its HTTP client, reqwest. That lets the SDK reserve a slot for the current Korean day before every attempt. The SDK locks and updates <code>rate-limit.json</code>, storing a date and count per credential fingerprint. The search still asks for data from 24 December even when the quota belongs to 26 December.</p>
+  <p>Only a validated, nonempty historical response can populate the cache. After a restart the directories and quota count remain on disk. The in-memory group of waiting callers is gone. A new search for Moss can now read both directories and return <strong>empty</strong> without spending another slot.</p>
+  <details class="notes"><summary>Source notes · request sharing and quota</summary><ul>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/client.rs#L541-L599" title="crates/krx-sdk/src/client.rs · lines 541-599">Cache policy</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/client.rs#L750-L807" title="crates/krx-sdk/src/client.rs · lines 750-807">coordination</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/client.rs#L876-L934" title="crates/krx-sdk/src/client.rs · lines 876-934">credential and network path</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/cache.rs#L527-L562" title="crates/krx-sdk/src/cache.rs · lines 527-562">write conditions</a> explain when a result reaches disk.</li>
+    <li><a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/transport.rs#L78-L102" title="crates/krx-sdk/src/transport.rs · lines 78-102">HTTP client</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/quota.rs#L15-L56" title="crates/krx-sdk/src/quota.rs · lines 15-56">persisted quota</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/quota.rs#L143-L212" title="crates/krx-sdk/src/quota.rs · lines 143-212">locked update</a>, <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/transport.rs#L296-L342" title="crates/krx-sdk/src/transport.rs · lines 296-342">per-attempt reservation</a> and <a href="https://github.com/cpaikr/krx-cli/blob/b25facbb5e33fd1ed78cdd2a9c863a11313250d5/crates/krx-sdk/src/transport.rs#L888-L911" title="crates/krx-sdk/src/transport.rs · lines 888-911">mock response tests</a> explain the two reservations.</li>
+  </ul></details>
+</section>
+</main>
+</div>
+<footer class="wrap small"><span>krx-cli · Source links open the pinned revision on GitHub.</span><a href="#top">Back to the question ↑</a></footer>
+<script>
+(() => {
+  'use strict'
+  const byId = id => document.getElementById(id)
+  const choice = {query:'Finch', pi:'valid', daq:'missing'}
+  const rows = [
+    {id:'pi',name:'Paper Finch',abbr:'Paper'},
+    {id:'daq',name:'Lake Works',abbr:'Finch Lake'}
+  ]
+  const buttons = document.querySelectorAll('#state-lab button')
+  const outcomes = {
+    complete:[0,'Both directories were read. Every match in these files is listed.'],
+    empty:[3,'Neither of the two directories contains this word.'],
+    partial:[7,'Only one market answered. A match in the other directory could still be missing.'],
+    failed:[1,'Neither directory was available. The search could not check any names.']
+  }
+  function render() {
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(choice[b.dataset.group] === b.dataset.v)))
+    const query = choice.query.toLowerCase()
+    const matches = []
+    let read = 0
+    for (const row of rows) {
+      const file = choice[row.id]
+      const valid = file === 'valid'
+      byId(row.id+'-node').classList.toggle('bad',!valid)
+      let message
+      if (valid) {
+        read++
+        const full = row.name.toLowerCase().includes(query)
+        const abbreviated = row.abbr.toLowerCase().includes(query)
+        if (full || abbreviated) matches.push(row.name)
+        message = 'Succeeded · ' + (full ? 'full name matches' : abbreviated ? 'abbreviation matches' : 'no match')
+      } else {
+        message = file==='missing' ? 'Failed · cache_miss' : 'Failed · cache_invalid'
+      }
+      byId(row.id+'-cap').textContent = message
+    }
+    const state = read===0 ? 'failed' : read===1 ? 'partial' : matches.length ? 'complete' : 'empty'
+    const [exit,reason] = outcomes[state]
+    byId('coverage').textContent = '↓ '+choice.query+' · '+read+' of 2 directories read'
+    byId('box').classList.toggle('refused', read<2)
+    byId('result').textContent = state
+    byId('count').textContent = matches.length + (matches.length===1 ? ' row' : ' rows')
+    byId('names').textContent = matches.join(', ') || 'No rows'
+    byId('success').textContent = String(state!=='failed')
+    byId('exit').textContent = String(exit)
+    byId('reason').textContent = reason
+  }
+  buttons.forEach(button => button.addEventListener('click', () => {
+    choice[button.dataset.group] = button.dataset.v
+    render()
+  }))
+  render()
+  document.documentElement.classList.add('js')
+  const chapters=Array.from(document.querySelectorAll('main>section'))
+  const links=Array.from(document.querySelectorAll('aside li a'))
+  let previous,scheduled=false
+  function markReading() {
+    scheduled=false
+    const end=scrollY+innerHeight>=document.documentElement.scrollHeight-8
+    const index=end ? chapters.length-1 : Math.max(0,chapters.reduce((i,s,j)=>s.getBoundingClientRect().top<innerHeight*.32 ? j : i,0))
+    if (index!==previous) {
+      if (previous!==undefined) links[previous].removeAttribute('aria-current')
+      links[index].setAttribute('aria-current','location')
+      previous=index
+    }
+  }
+  function schedule() {
+    if (!scheduled) {
+      scheduled=true
+      requestAnimationFrame(markReading)
+    }
+  }
+  addEventListener('scroll',schedule,{passive:true})
+  addEventListener('resize',schedule)
+  document.addEventListener('toggle',schedule,true)
+  markReading()
+})()
+</script>
+</body>
+</html>
