@@ -2704,7 +2704,7 @@ fn rename_open_handle(
     // SAFETY: buffer is usize-aligned and large enough for the fixed header and
     // exact UTF-16 name. Both source and parent handles remain live in the call.
     let status = unsafe {
-        (*information).Anonymous.ReplaceIfExists = replace;
+        (*information).Anonymous.ReplaceIfExists = u8::from(replace);
         (*information).RootDirectory = parent.as_raw_handle().cast();
         (*information).FileNameLength = u32::try_from(name_bytes).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidInput, "Windows file name is too long")
@@ -2751,7 +2751,7 @@ fn link_open_handle(source: &File, parent: &Dir, destination: &OsStr) -> io::Res
     // SAFETY: buffer is usize-aligned and large enough for the fixed header and
     // exact UTF-16 name. Both source and parent handles remain live in the call.
     let status = unsafe {
-        (*information).Anonymous.ReplaceIfExists = false;
+        (*information).Anonymous.ReplaceIfExists = 0;
         (*information).RootDirectory = parent.as_raw_handle().cast();
         (*information).FileNameLength = u32::try_from(name_bytes).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidInput, "Windows file name is too long")
@@ -2779,7 +2779,7 @@ fn link_open_handle(source: &File, parent: &Dir, destination: &OsStr) -> io::Res
 }
 
 fn delete_open_handle(raw: RawHandle) -> io::Result<()> {
-    let information = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let information = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     // SAFETY: raw is a live handle opened with DELETE access and information is
     // a valid fixed-size input buffer. Deletion applies to that exact handle.
     if unsafe {
