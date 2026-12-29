@@ -59,7 +59,7 @@ Release assets are npm-format tarballs distributed through GitHub Releases. Each
 contains no dependencies or lifecycle scripts, a native `krx` executable, one private Node binding, the
 public facade and declarations, and `skills/krx-cli`. macOS ARM64, Linux GNU
 x64/ARM64, and Windows x64 remain supported manifest targets. Blacksmith consumer
-certification covers Linux GNU x64/ARM64 under Node 22 and 24. The Windows
+certification covers Linux GNU x64/ARM64 under Node 22, 24, and 26. The Windows
 release build also smoke tests its packed CLI and Node binding before upload.
 Publication requires every archive and complete Linux
 certification, and verifies downloaded assets before publication. The release

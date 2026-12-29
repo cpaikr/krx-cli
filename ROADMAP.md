@@ -23,7 +23,7 @@ archives, checksums, and Linux-only automated tests and consumer certification.
 shared Rust SDK, native Clap CLI, public Node SDK, secure local-state behavior,
 certified native artifacts, and atomic legacy/MCP cutover are merged on
 `main`. Continuous Blacksmith certification covers Linux GNU x64/ARM64 under
-Node 22/24; macOS ARM64 and Windows x64 remain supported artifact targets but
+Node 22, 24, and 26. macOS ARM64 and Windows x64 remain supported targets but
 are intentionally omitted from continuous CI solely to reduce compute cost.
 The first GitHub Release is published. See [Releasing](docs/RELEASING.md) for
 distribution and visibility.

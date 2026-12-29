@@ -7,7 +7,7 @@ production CLI internals.
 
 ## Run certification
 
-From the repository root, with Node.js 22 or 24, npm, and pnpm available:
+From the repository root, with Node.js 22, 24, or 26, npm, and pnpm available:
 
 ```bash
 pnpm test:compat --candidate-tarball "/path/to/krx-cli-<version>-<target>.tgz"

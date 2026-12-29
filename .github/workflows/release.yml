@@ -161,6 +161,7 @@ jobs:
         node:
           - 22
           - 24
+          - 26
         target:
           - id: linux-x64-gnu
             runner: blacksmith-2vcpu-ubuntu-2404

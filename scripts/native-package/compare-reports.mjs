@@ -20,16 +20,23 @@ const reports = await Promise.all(
     JSON.parse(await readFile(resolve(reportsRoot, name), "utf8")),
   ),
 );
-const expectedTargets = ["linux-x64-gnu", "linux-arm64-gnu"];
-assert.equal(reports.length, expectedTargets.length * 2);
+const { distribution } = JSON.parse(
+  await readFile(
+    new URL("../../contracts/product/v1/native-targets.json", import.meta.url),
+    "utf8",
+  ),
+);
+const { continuousCertificationTargets: expectedTargets, nodeMajors } =
+  distribution;
+assert.equal(reports.length, expectedTargets.length * nodeMajors.length);
 for (const target of expectedTargets) {
   assert.deepEqual(
     reports
       .filter((report) => report.target === target)
       .map((report) => report.node)
       .sort((left, right) => left - right),
-    [22, 24],
-    `${target} must have Node 22 and 24 consumer reports`,
+    nodeMajors,
+    `${target} must have a report for every certified Node major`,
   );
 }
 

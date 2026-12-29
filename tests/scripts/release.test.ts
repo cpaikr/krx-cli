@@ -252,7 +252,7 @@ describe("complete certified release bundle", () => {
         nativeTargets.distribution.continuousCertificationTargets.includes(
           target.target,
         )
-          ? [22, 24]
+          ? [22, 24, 26]
           : [],
       );
       expect(readFileSync(join(cwd, "bundle/SHA256SUMS"), "utf8")).toContain(

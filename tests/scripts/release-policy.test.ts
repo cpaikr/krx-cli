@@ -301,9 +301,13 @@ describe("private Git release policy", () => {
 
   it("runs general CI for main pushes, pull requests and manual dispatch", () => {
     const source = readRepositoryFile(".github/workflows/ci.yml");
-    const workflow = YAML.parse(source) as {
-      on?: Record<string, unknown>;
-    };
+    const workflow = YAML.parse(source);
+    const targets = JSON.parse(
+      readRepositoryFile("contracts/product/v1/native-targets.json"),
+    );
+    expect(workflow.jobs.verify.strategy.matrix["node-version"]).toEqual(
+      targets.distribution.nodeMajors,
+    );
     expect(workflow.on?.push).toEqual({ branches: ["main"] });
     expect(workflow.on?.pull_request).toBeDefined();
     expect(workflow.on).toHaveProperty("workflow_dispatch");
