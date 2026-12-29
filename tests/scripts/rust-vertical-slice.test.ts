@@ -225,11 +225,11 @@ describe("production native package gate", () => {
   it("rejects an uncertified Node major", () => {
     const path = mutatedJson(
       "contracts/product/v1/native-targets.json",
-      (document) => document.distribution.nodeMajors.push(26),
+      (document) => document.distribution.nodeMajors.splice(2, 0, 25),
     );
     const result = run("--native-targets", path);
     expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/Node 22 and 24/u);
+    expect(result.stderr).toMatch(/Node 22, 24, and 26/u);
   });
 
   it("rejects a heavyweight fallback credential database", () => {
@@ -834,10 +834,10 @@ process.stdout.write(JSON.stringify([{ filename }]));
     expect(result.stderr).toMatch(/reviewed immutable revision/u);
   });
 
-  it("rejects cross-target portable payload divergence", () => {
+  it("requires matching portable payloads for every target and Node major", () => {
     const directory = mkdtempSync(join(tmpdir(), "krx-native-reports-"));
     for (const target of ["linux-x64-gnu", "linux-arm64-gnu"]) {
-      for (const node of [22, 24]) {
+      for (const node of [22, 24, 26]) {
         writeFileSync(
           join(directory, `${target}-node${node}.json`),
           `${JSON.stringify({
@@ -853,8 +853,12 @@ process.stdout.write(JSON.stringify([{ filename }]));
       }
     }
     expect(runReportComparison(directory).status).toBe(0);
-    const mutant = join(directory, "linux-arm64-gnu-node24.json");
+    const mutant = join(directory, "linux-arm64-gnu-node26.json");
     const report = JSON.parse(readFileSync(mutant, "utf8"));
+    writeFileSync(mutant, JSON.stringify({ ...report, node: 24 }));
+    expect(runReportComparison(directory).stderr).toMatch(
+      /report for every certified Node major/u,
+    );
     report.portableSha256 = "divergent";
     writeFileSync(mutant, `${JSON.stringify(report)}\n`);
     const result = runReportComparison(directory);

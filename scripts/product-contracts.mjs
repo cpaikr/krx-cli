@@ -1269,9 +1269,10 @@ equal(
   "existing npm package identity must be preserved",
 );
 equal(nodePackage.moduleFormat, "esm-only", "Node SDK must be ESM-only");
+const certifiedNodeMajors = [22, 24, 26];
 equal(
   nodePackage.nodeEngine,
-  ">=22 <23 || >=24 <25",
+  certifiedNodeMajors.map((major) => `>=${major} <${major + 1}`).join(" || "),
   "Node SDK must admit only the certified Node majors",
 );
 equal(
@@ -1323,7 +1324,7 @@ equal(
     installBuild: false,
     registryAccess: false,
     publicBindingSubpath: false,
-    nodeMajors: [22, 24],
+    nodeMajors: certifiedNodeMajors,
     continuousCertificationTargets: ["linux-x64-gnu", "linux-arm64-gnu"],
     assetNameTemplate: "krx-cli-{version}-{target}.tgz",
   },
@@ -1591,7 +1592,7 @@ equal(
 );
 equal(
   runtimeCases.cases.find(({ id }) => id === "supported-node-majors").versions,
-  [22, 24],
+  certifiedNodeMajors,
   "Node runtime certification must cover supported majors",
 );
 const consumerSecret = runtimeCases.cases.find(

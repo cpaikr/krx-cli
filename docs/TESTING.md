@@ -21,15 +21,17 @@ cancellation, binding privacy, and the packaged skill. The compatibility gate
 then runs the frozen compatibility scenarios and exact cache-migration
 postconditions against the same archive.
 
-Blacksmith continuous CI covers Linux GNU x64 and ARM64 under Node 22 and 24.
+Blacksmith CI certifies Linux GNU x64 and ARM64 under Node 22, 24, and 26.
+Node 26 also regenerates the contracts and checks for changes. Node 24 runs
+the frozen CLI compatibility scenarios on both architectures.
 The release workflow builds macOS ARM64, Linux GNU x64/ARM64, and Windows x64,
 with packaging only on macOS. The Windows build runs
 `node scripts/native-package/smoke.mjs target/native-package/win32-x64-msvc/artifacts`
-under Node 24 before upload. It installs the sole archive offline in a temporary
+under Node 26 before upload. It installs the sole archive offline in a temporary
 project, checks the installed CLI's stock schema against the frozen response
 fields, and checks the public Node client's operation count. Rust verification,
-Node 22/24 consumer certification, and installed-product compatibility run only on
-Linux. Linux reports bind source revision and archive SHA-256 before publication;
+consumer certification, and installed-product compatibility run only on Linux.
+Linux reports bind source revision and archive SHA-256 before publication;
 all four archives remain required. Manual dispatch defaults to this scope without
 publishing. Select `windows_only` to run only the Windows package check without
 contacting KRX. Version-tag pushes publish only after the full gate passes.

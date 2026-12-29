@@ -489,12 +489,26 @@ describe("product contract gate", { timeout: GENERATOR_TIMEOUT_MS }, () => {
     );
   });
 
+  it("rejects an engine range that silently admits Node 25", () => {
+    const nodePackage = mutatedJson(
+      "contracts/product/v1/node-package-surface.json",
+      "node-engine",
+      (document) => {
+        document.nodeEngine = ">=22 <23 || >=24 <27";
+      },
+    );
+    expectRejected(
+      ["--node-package", nodePackage],
+      /Node SDK must admit only the certified Node majors/u,
+    );
+  });
+
   it("rejects an uncertified Node major in the native manifest", () => {
     const nativeTargets = mutatedJson(
       "contracts/product/v1/native-targets.json",
       "native-node-major",
       (document) => {
-        document.distribution.nodeMajors.push(26);
+        document.distribution.nodeMajors.splice(2, 0, 25);
       },
     );
     expectRejected(

@@ -60,7 +60,7 @@
     },
     {
       "id": "supported-node-majors",
-      "versions": [22, 24]
+      "versions": [22, 24, 26]
     },
     {
       "id": "unsupported-native-target",

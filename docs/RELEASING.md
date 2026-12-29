@@ -4,8 +4,8 @@ Releases are GitHub Releases containing one prebuilt npm-format archive
 for every target in `contracts/product/v1/native-targets.json`, `SHA256SUMS`, and
 `release-manifest.json`. The manifest records the source commit, version, target,
 archive digest, and certified Node majors (empty for macOS and Windows).
-Installation requires Node.js 22 or 24 and a package manager, but no Rust toolchain
-or install scripts.
+Installation requires Node.js 22, 24, or 26 and a package manager. It requires
+no Rust toolchain or install scripts.
 
 The repository and its published release assets are public. The package
 `private: true` flag prevents npm publication; the target manifest retains the
@@ -42,9 +42,9 @@ branch run checks current-year coverage without requiring a release record.
 ## Certification and publication
 
 The workflow verifies repository contracts and dependency policy on Linux, then
-builds and packages every supported native target. Automated Rust tests, Node
-22/24 clean-install certification, and frozen installed-product compatibility run
-only on Linux GNU x64 and ARM64. The Windows x64 build must pass the
+builds and packages every supported native target. Linux GNU x64 and ARM64 run
+the Rust tests, clean-install certification on Node 22, 24, and 26, and frozen
+CLI compatibility checks on Node 24. The Windows x64 build must pass the
 [offline installed-package smoke test](TESTING.md) before uploading its archive.
 macOS ARM64 only builds and packages its archive.
 

@@ -7,7 +7,7 @@ commodities, and ESG data from the terminal or an ESM application.
 
 ## Installation
 
-Use Node.js **22 or 24** and pnpm. Download the archive for your platform and
+Use Node.js **22, 24, or 26** and pnpm. Download the archive for your platform and
 `SHA256SUMS` from [GitHub Releases](https://github.com/cpaikr/krx-cli/releases),
 then verify the checksum using the
 [installation guide](docs/RELEASING.md#install-and-upgrade).
@@ -34,8 +34,8 @@ Upgrade a global installation later with `krx upgrade` (`krx upgrade --check`
 only reports); see the [upgrade guide](docs/RELEASING.md#install-and-upgrade).
 
 The [target manifest](contracts/product/v1/native-targets.json) defines supported
-platforms. Release builds cover every target; automated tests and Node 22/24
-consumer certification run only on Linux GNU x64 and ARM64.
+platforms. Release builds cover every target. Automated tests and Node 22, 24,
+and 26 consumer certification run only on Linux GNU x64 and ARM64.
 
 ## Credentials
 

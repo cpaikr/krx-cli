@@ -23,4 +23,4 @@ Plan TypeScript major upgrades manually alongside the lint toolchain.
 path traversal, symbolic links, missing or mismatched native files, incorrect
 platform/architecture/libc, and non-executable Unix binaries. Package exports
 do not expose the binding. Continuous certification installs the exact Linux
-archives with scripts disabled under Node 22 and 24.
+archives with scripts disabled under Node 22, 24, and 26.

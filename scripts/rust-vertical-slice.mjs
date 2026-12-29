@@ -97,8 +97,8 @@ const [
 
 equal(
   targets.distribution.nodeMajors,
-  [22, 24],
-  "native certification must remain pinned to Node 22 and 24",
+  [22, 24, 26],
+  "native certification must remain pinned to Node 22, 24, and 26",
 );
 const targetIds = targets.targets.map((target) => target.id);
 equal(
