@@ -499,15 +499,18 @@ function assertWindowsStateProtocolSource(source: string): void {
     renameEnd < 0 ||
     !rename.includes("NtSetInformationFile(") ||
     !rename.includes("FileRenameInformation") ||
+    !rename.includes(
+      "(*information).Anonymous.ReplaceIfExists = u8::from(replace);",
+    ) ||
     linkStart < 0 ||
     linkEnd < 0 ||
     !link.includes("NtSetInformationFile(") ||
     !link.includes("FileLinkInformation") ||
-    !link.includes("(*information).Anonymous.ReplaceIfExists = false") ||
+    !link.includes("(*information).Anonymous.ReplaceIfExists = 0;") ||
     deleteStart < 0 ||
     deleteEnd < 0 ||
     !deletion.includes("FileDispositionInfo") ||
-    !deletion.includes("DeleteFile: true") ||
+    !deletion.includes("DeleteFile: 1 }") ||
     !deletion.includes("fn delete_open_directory(directory: Dir)") ||
     flushStart < 0 ||
     flushEnd < 0 ||
@@ -1545,8 +1548,16 @@ describe("production Rust SDK gate", () => {
     expect(() =>
       assertWindowsStateProtocolSource(
         windowsState.replace(
-          "(*information).Anonymous.ReplaceIfExists = false;",
-          "(*information).Anonymous.ReplaceIfExists = true;",
+          "(*information).Anonymous.ReplaceIfExists = u8::from(replace);",
+          "(*information).Anonymous.ReplaceIfExists = 1;",
+        ),
+      ),
+    ).toThrow(/Windows quota state/u);
+    expect(() =>
+      assertWindowsStateProtocolSource(
+        windowsState.replace(
+          "(*information).Anonymous.ReplaceIfExists = 0;",
+          "(*information).Anonymous.ReplaceIfExists = 1;",
         ),
       ),
     ).toThrow(/Windows quota state/u);
@@ -1589,7 +1600,7 @@ describe("production Rust SDK gate", () => {
     ).toThrow(/Windows quota state/u);
     expect(() =>
       assertWindowsStateProtocolSource(
-        windowsState.replace("DeleteFile: true", "DeleteFile: false"),
+        windowsState.replace("DeleteFile: 1", "DeleteFile: 0"),
       ),
     ).toThrow(/Windows quota state/u);
     expect(() =>
