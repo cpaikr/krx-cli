@@ -28,7 +28,7 @@ const workspaceDependencyLines = [
   'url = "=2.5.9"',
   'uuid = { version = "=1.29.3", features = ["serde", "v4"] }',
   'zeroize = { version = "=1.9.2", features = ["derive"] }',
-  'windows-sys = { version = "=0.61.2", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_SystemServices", "Win32_System_Threading"] }',
+  'windows-sys = { version = "=0.101.0", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_SystemServices", "Win32_System_Threading"] }',
 ] as const;
 
 function assertWorkspaceDependencyPins(source: string): void {
@@ -827,6 +827,11 @@ describe("production Rust SDK gate", () => {
     expect(workspace).toContain('rust-version = "1.92"');
     expect(sdk).not.toMatch(/probes|clap|napi/u);
     assertWorkspaceDependencyPins(workspace);
+    // 이전 버전도 전이 의존성으로 남아 있어 SDK의 직접 의존성을 따로 확인한다.
+    const sdkPackage = lock
+      .split("[[package]]")
+      .find((entry) => entry.includes('name = "krx-sdk"'));
+    expect(sdkPackage).toContain('"windows-sys 0.101.0"');
     for (const [name, version] of [
       ["cap-std", "4.0.3"],
       ["serde", "1.0.229"],
@@ -838,7 +843,7 @@ describe("production Rust SDK gate", () => {
       ["rustix", "1.1.6"],
       ["tokio-util", "0.7.20"],
       ["zeroize", "1.9.2"],
-      ["windows-sys", "0.61.2"],
+      ["windows-sys", "0.101.0"],
     ]) {
       expect(lock).toMatch(
         new RegExp(
